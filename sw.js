@@ -1,6 +1,6 @@
 // Network first, so updates show up right away. If the gym has no (or very slow) reception, the cached copy is used.
-const CACHE = "gym-v1";
-const FILES = ["./", "index.html", "app.js", "style.css", "version.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
+const CACHE = "gym-v2";
+const FILES = ["./", "index.html", "app.js", "style.css", "version.js", "fonts/fredoka.woff2", "fonts/nunito.woff2", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));

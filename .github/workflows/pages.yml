@@ -29,6 +29,7 @@ jobs:
       - name: Collect the app files
         run: |
           mkdir _site
+          cp -r fonts _site/
           cp index.html app.js style.css sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
           echo "window.GYM_VERSION = 'v${{ github.run_number }} · $(TZ=Europe/Berlin date '+%d.%m. %H:%M')';" > _site/version.js
       - uses: actions/upload-pages-artifact@v3

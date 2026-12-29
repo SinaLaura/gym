@@ -12,7 +12,7 @@ const set = (reps, kg) => ({ reps, kg });
 const DEFAULT_PLAN = [
   { id: "chest", pic: "chest", name: "Chest Press", sets: [set(10, 20), set(10, 20), set(15, 20)] },
   { id: "abductor", pic: "abductor", name: "Abductor", sets: [set(12, 35), set(10, 35), set(15, 35)] },
-  { id: "pullup", pic: "pullup", name: "Assisted Pull Ups", assist: true, sets: [set(10, 55), set(10, 55), set(15, 55)] },
+  { id: "pullup", pic: "pullup", name: "Assisted Pull Ups", sets: [set(10, 55), set(10, 55), set(15, 55)] },
   { id: "legraise", pic: "legraise", name: "Leg Raise Bosu Ball / Crunch", noKg: true, sets: [set(10, 0), set(10, 0), set(15, 0)] },
 ];
 
@@ -28,6 +28,9 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const copy = (o) => JSON.parse(JSON.stringify(o));
 const pic = (k, cls = "") => `<svg class="pic ${cls}" viewBox="0 0 120 90" aria-hidden="true">${PICS[k] || PICS.other}</svg>`;
 const setText = (x, s) => (x.noKg ? `${s.reps} reps` : `${s.reps} × ${s.kg} kg`);
+// "10 · 10 · 15 × 20 kg", or every set on its own when the weights differ
+const allSets = (x) => (x.noKg ? `${x.sets.map((s) => s.reps).join(" · ")} reps`
+  : x.sets.every((s) => s.kg === x.sets[0].kg) ? `${x.sets.map((s) => s.reps).join(" · ")} × ${x.sets[0].kg} kg` : x.sets.map((s) => setText(x, s)).join(", "));
 const day = (t) => new Date(t).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 const mins = (w) => `${Math.max(1, Math.round((w.end - w.start) / 60000))} min`;
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -35,14 +38,12 @@ const go = (h, replace) => { if (replace) location.replace(h); else location.has
 
 // --- screens ---
 function planScreen() {
-  const last = S.log[0];
-  return `<h1>Gym</h1><p class="soft">${last ? `Last workout: ${day(last.start)}` : "Tap an exercise to change it."}</p>` +
-    S.plan.map((x) => `<button class="ex" data-a="edit" data-id="${esc(x.id)}"><div><h2>${esc(x.name)}</h2>
-      <div class="sets">${x.sets.map((s) => `<b>${setText(x, s)}</b>`).join("")}</div>
-      <div class="soft">${lastFelt(x)}</div></div>${pic(x.pic)}</button>`).join("") +
-    `<div class="pair"><button data-a="add" data-to="plan">Add exercise</button><button data-a="history">History</button></div>
-    <p class="soft">${esc(window.GYM_VERSION || "")}</p>
-    <div class="stick"><button class="go" data-a="start" ${S.plan.length || S.run ? "" : "disabled"}>${S.run ? "Continue workout" : "Start workout"}</button></div>`;
+  return `<div class="bar"><h1>Gym</h1><button data-a="history">History</button></div>
+    <div>${S.plan.map((x) => `<button class="ex" data-a="edit" data-id="${esc(x.id)}"><div><h2>${esc(x.name)}</h2>
+      <p class="soft">${allSets(x)}${lastFelt(x) && `<br>${lastFelt(x)} last time`}</p></div>${pic(x.pic)}</button>`).join("")}</div>
+    <button data-a="add" data-to="plan">Add exercise</button>
+    <div class="stick"><button class="go" data-a="start" ${S.plan.length || S.run ? "" : "disabled"}>${S.run ? "Continue workout" : "Start workout"}</button></div>
+    <p class="soft" style="text-align:center">${esc(window.GYM_VERSION || "")}</p>`;
 }
 
 function stepper(id, value, unit, name) {
@@ -54,40 +55,32 @@ function stepper(id, value, unit, name) {
 const lastLog = (x) => S.log.flatMap((w) => w.items).find((y) => y.id === x.id);
 function lastTime(x, i) {
   const y = lastLog(x);
-  return y && y.sets[i] ? `Last time: ${setText(y, y.sets[i])}` : "";
+  return y && y.sets[i] ? `Last time ${setText(y, y.sets[i])}` : "";
 }
-// How it felt last time, and what to change. The advice goes away once the weight (or reps) has been changed.
 function lastFelt(x) {
   const y = lastLog(x);
-  if (!y || !y.felt) return "";
-  const text = `Felt ${FELT[y.felt].toLowerCase()} last time.`, f = x.noKg ? "reps" : "kg";
-  if (y.felt === "right" || x.sets.some((s, i) => y.sets[i] && s[f] !== y.sets[i][f])) return text;
-  if (x.noKg) return `${text} Try ${y.felt === "easy" ? "more" : "fewer"} reps.`;
-  return `${text} Try ${(y.felt === "easy") === !x.assist ? "more" : "less"} weight.`;
+  return y && y.felt ? `<b>${FELT[y.felt]}</b>` : "";
 }
 function rateScreen(x) {
-  return `${pic(x.pic, "hero")}<div><p class="soft">${esc(x.name)}</p><h1>How did it feel?</h1></div>
-    <p class="soft">${x.sets.filter((s) => s.done).map((s) => setText(x, s)).join(", ")}</p>
+  return `<div class="mid" style="text-align:center"><div><p class="soft">${esc(x.name)}</p><h1>How did it feel?</h1></div>
     ${Object.keys(FELT).map((k) => `<button class="felt ${x.felt === k ? "sel" : ""}" data-a="felt" data-v="${k}" aria-pressed="${x.felt === k}">${FELT[k]}</button>`).join("")}
-    <button class="quiet" data-a="felt" data-v="">Skip</button>`;
+    <button class="quiet" data-a="felt" data-v="">Skip</button></div>`;
 }
 
-const lastLine = (x, i) => [lastTime(x, i), lastFelt(x), x.assist ? "Less weight is harder." : ""].filter(Boolean).join("<br>");
+const lastLine = (x, i) => [lastTime(x, i) || (lastFelt(x) && "Last time"), lastFelt(x)].filter(Boolean).join(" · ");
 
 function runScreen() {
   const r = S.run, x = r.items[r.cur], s = x.sets[r.set];
   if (r.rate) return rateScreen(x);
   return `<div class="bar"><button class="quiet" data-a="home">Plan</button><button class="quiet" data-a="add" data-to="run">Add exercise</button><button class="quiet" data-a="finish">Finish</button></div>
-    <nav class="tabs" aria-label="Exercises">${r.items.map((y, i) => `<button data-a="tab" data-i="${i}" class="${i === r.cur ? "on" : ""}" aria-label="${esc(y.name)}" ${i === r.cur ? 'aria-current="true"' : ""}>
-      ${pic(y.pic)}<span>${y.sets.filter((s) => s.done).length} of ${y.sets.length}</span></button>`).join("")}</nav>
-    ${pic(x.pic, "hero")}
-    <h1>${esc(x.name)}</h1>
-    <p class="soft" id="last">${lastLine(x, r.set)}</p>
-    <div class="chips">${x.sets.map((t, i) => `<button data-a="set" data-i="${i}" class="${t.done ? "done" : ""} ${i === r.set ? "on" : ""}" ${i === r.set ? 'aria-current="true"' : ""}>
-      <small>${t.done ? "Done" : `Set ${i + 1}`}</small><span>${setText(x, t)}</span></button>`).join("")}</div>
+    <nav class="tabs" aria-label="Exercises">${r.items.map((y, i) => `<button data-a="tab" data-i="${i}" class="${i === r.cur ? "on" : ""}" aria-label="${esc(y.name)}" ${i === r.cur ? 'aria-current="true"' : ""}>${pic(y.pic)}</button>`).join("")}</nav>
+    <div class="mid"><div><h1>${esc(x.name)}</h1>
+    <p class="soft" id="last">${lastLine(x, r.set)}</p></div>
+    <div class="chips">${x.sets.map((t, i) => `<button data-a="set" data-i="${i}" class="${t.done ? "done" : ""} ${i === r.set ? "on" : ""}" ${i === r.set ? 'aria-current="true"' : ""} aria-label="Set ${i + 1}, ${setText(x, t)}${t.done ? ", done" : ""}"><span>${setText(x, t)}</span></button>`).join("")}</div>
     ${stepper("reps", s.reps, "reps", "reps")}
     ${x.noKg ? "" : stepper("kg", s.kg, "kg", "weight")}
-    ${x.sets.some((s) => s.done) ? `<button data-a="rate">${x.felt ? `Felt ${FELT[x.felt].toLowerCase()}` : "Rate this exercise"}</button>` : ""}
+    ${openSet(x) < 0 ? `<button data-a="rate">${x.felt ? `Felt ${FELT[x.felt].toLowerCase()}` : "Rate this exercise"}</button>` : ""}
+    </div>
     <div class="end stick"><button class="go" data-a="${s.done ? "undo" : "done"}">${s.done ? "Undo this set" : `Set ${r.set + 1} done`}</button></div>`;
 }
 
@@ -102,12 +95,10 @@ function addScreen() {
   const there = (x) => target().some((y) => y.id === x.id);
   const list = known().sort((a, b) => there(a) - there(b));
   return `<div class="bar"><button class="quiet" data-a="back">Back</button></div><h1>Add exercise</h1>
-    <label for="newname">New exercise</label>
-    <div class="new"><input class="field" id="newname" placeholder="Name" autocomplete="off"><button data-a="create">Add</button></div>
+    <div class="new"><input class="field" id="newname" placeholder="New exercise" aria-label="New exercise" autocomplete="off"><button data-a="create">Add</button></div>
     <label class="check"><input type="checkbox" id="newnokg">No weight</label>
-    <h2>Your exercises</h2>
-    ${list.map((x) => `<button class="ex" data-a="pick" data-id="${esc(x.id)}" ${there(x) ? "disabled" : ""}><div><h2>${esc(x.name)}</h2>
-      <div class="sets">${there(x) ? `<span class="soft">Already in this ${toRun() ? "workout" : "plan"}</span>` : x.sets.map((s) => `<b>${setText(x, s)}</b>`).join("")}</div></div>${pic(x.pic)}</button>`).join("")}`;
+    <div>${list.map((x) => `<button class="ex" data-a="pick" data-id="${esc(x.id)}" ${there(x) ? "disabled" : ""}><div><h2>${esc(x.name)}</h2>
+      <p class="soft">${there(x) ? `Already in this ${toRun() ? "workout" : "plan"}` : allSets(x)}</p></div>${pic(x.pic)}</button>`).join("")}</div>`;
 }
 function addTo(x, isNew) { // to the running workout or to the plan
   const list = target(), c = copy(x);
@@ -119,7 +110,7 @@ function addTo(x, isNew) { // to the running workout or to the plan
   } else { list.push(c); save(); go(isNew ? "#edit/" + c.id : "#", true); }
 }
 
-const logItems = (w) => `<dl>${w.items.map((x) => `<dt>${esc(x.name)}</dt><dd>${x.sets.map((s) => setText(x, s)).join(", ")}${x.felt ? `<br>${FELT[x.felt]}` : ""}</dd>`).join("")}</dl>`;
+const logItems = (w) => `<dl>${w.items.map((x) => `<dt>${esc(x.name)}</dt><dd>${allSets(x)}${x.felt ? ` · <span class="pinked">${FELT[x.felt]}</span>` : ""}</dd>`).join("")}</dl>`;
 
 function doneScreen() {
   const w = S.log[0];
@@ -144,7 +135,6 @@ function editScreen(x) {
       ${x.sets.length > 1 ? `<button data-a="delset" data-i="${n}" aria-label="Remove set ${n + 1}">×</button>` : ""}</div>`).join("")}
     <button data-a="addset">Add set</button>
     <label class="check"><input type="checkbox" id="noKg" data-f="noKg" ${x.noKg ? "checked" : ""}>No weight</label>
-    ${x.noKg ? "" : `<label class="check"><input type="checkbox" id="assist" data-f="assist" ${x.assist ? "checked" : ""}>The weight helps you (assisted)</label>`}
     <div class="pair"><button data-a="move" data-d="-1" ${i ? "" : "disabled"}>Move up</button><button data-a="move" data-d="1" ${i < S.plan.length - 1 ? "" : "disabled"}>Move down</button></div>
     <button data-a="delex">Delete exercise</button>
     <div class="stick"><button class="go" data-a="home">Done</button></div>`;
