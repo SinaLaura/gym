@@ -6,6 +6,7 @@ const PICS = {
   abductor: '<path class="m" d="M50 26h20v32H50zM60 60v24M40 84h40M24 48l-3 20M96 48l3 20"/><circle class="h" cx="60" cy="13" r="9"/><path class="b" d="M60 30v24M60 56l-26 2-4 21M60 56l26 2 4 21M59 32L46 42l3 10M61 32l13 10-3 10"/>',
   pullup: '<path class="m" d="M20 84V8h80v76M10 84h20M90 84h20M42 78h42"/><circle class="h" cx="60" cy="24" r="9"/><path class="b" d="M60 40v20l-6 10h22M60 40L44 30V10M60 40l16-10V10"/>',
   legraise: '<path class="m" d="M22 25l13 36v23M22 84h28M24 29C47 26 57 52 36 61M37 62l55-23"/><circle class="h" cx="52" cy="13" r="9"/><path class="b" d="M50 31l6 28 26-3 1 21M51 33l12 11 17-10"/>',
+  hyper: '<path class="m" d="M8 60l18 20M22 84h76M47 55l16-19M55 46l7 38M68 60h26"/><circle class="h" cx="106" cy="40" r="9"/><path class="b" d="M20 66L54 21Q74 15 90 30L83 49"/>',
   other: '<path class="m" d="M40 45h40"/><path class="b" d="M36 26v38M84 26v38M22 35v20M98 35v20"/>',
 };
 const set = (reps, kg) => ({ reps, kg });
@@ -15,6 +16,8 @@ const DEFAULT_PLAN = [
   { id: "pullup", pic: "pullup", name: "Assisted Pull Ups", sets: [set(10, 55), set(10, 55), set(15, 55)] },
   { id: "legraise", pic: "legraise", name: "Leg Raise Bosu Ball / Crunch", noKg: true, sets: [set(10, 0), set(10, 0), set(15, 0)] },
 ];
+const HYPER = { id: "hyper", pic: "hyper", name: "Hyperextension with Weight", sets: [set(10, 5), set(10, 5), set(10, 5)] };
+const BUILTIN = [...DEFAULT_PLAN, HYPER]; // can always be added
 
 const FELT = { easy: "Too easy", right: "Just right", hard: "A bit too hard" }; // read out by screen readers, never shown
 const FACES = {
@@ -130,7 +133,7 @@ function runScreen() {
 
 // Every exercise the app knows: the plan, everything ever logged (newest first) and the original four.
 function known() {
-  const all = [...S.plan, ...S.log.flatMap((w) => w.items), ...DEFAULT_PLAN];
+  const all = [...S.plan, ...S.log.flatMap((w) => w.items), ...BUILTIN];
   return all.filter((x, i) => all.findIndex((y) => y.id === x.id) === i);
 }
 const toRun = () => location.hash === "#add/run" && !!S.run;
@@ -269,7 +272,7 @@ function useLast(p, sets) {
   p.sets = [...sets.map((s, i) => ({ ...set(s.reps, s.kg), ...(i >= p.sets.length && { extra: true }) })), ...p.sets.slice(sets.length)];
 }
 function relearn(id) { // after a workout was deleted: the sets are again those of the last one that's left
-  const y = S.log.flatMap((w) => w.items).find((y) => y.id === id) || DEFAULT_PLAN.find((p) => p.id === id);
+  const y = S.log.flatMap((w) => w.items).find((y) => y.id === id) || BUILTIN.find((p) => p.id === id);
   if (!y) return;
   for (const x of [...S.plan, ...(S.run ? S.run.items : [])]) if (x.id === id && !begun(x)) x.sets = y.sets.map((s) => set(s.reps, s.kg));
   if (S.run) S.run.set = Math.max(0, openSet(S.run.items[S.run.cur]));
@@ -369,7 +372,7 @@ const ACTIONS = {
     const x = S.plan.find((p) => p.id === d.id), off = () => { S.plan.splice(S.plan.indexOf(x), 1); leaveRun(x.id); save(); render(); };
     const back = "You can bring it back under “Add exercise”.";
     if (lastLog(x)) ask(`Remove ${x.name}? It disappears from your list and your workouts. Your history stays. ${back}`, "Remove", off);
-    else if (DEFAULT_PLAN.some((p) => p.id === x.id)) ask(`Remove ${x.name}? It disappears from your list and your workouts. ${back}`, "Remove", off);
+    else if (BUILTIN.some((p) => p.id === x.id)) ask(`Remove ${x.name}? It disappears from your list and your workouts. ${back}`, "Remove", off);
     else ask(`Delete ${x.name}? You haven’t done it yet, so it will be gone completely.`, "Delete", off);
   },
   peek() { const x = S.run.items[S.run.cur]; peeked = peeked === x.id ? null : x.id; render(); },
@@ -478,6 +481,10 @@ if (!load("lastdone", false)) { // once: up to v16 the plan kept its own reps
 if (!load("relearned", false)) { // once: up to v44 the sets of a deleted workout stayed
   for (const p of S.plan) if (lastLog(p)) relearn(p.id);
   store("relearned", true); save();
+}
+if (!load("hyper", false)) { // once: a new exercise joins the list
+  if (!S.plan.some((p) => p.id === HYPER.id)) addTo(HYPER);
+  store("hyper", true);
 }
 render();
 importLink();
