@@ -27,16 +27,15 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const copy = (o) => JSON.parse(JSON.stringify(o));
 const pic = (k, cls = "") => `<svg class="pic ${cls}" viewBox="0 0 120 90" aria-hidden="true">${PICS[k] || PICS.other}</svg>`;
-// Reps are always "10×", weights always a number with the weight symbol, so they can't be mixed up.
+// Weights always carry the weight symbol. Next to a weight, reps are a plain number ("10 · 20 kg"); alone they are "10×".
 const KG = '<svg class="kg" viewBox="0 0 30 28"><circle cx="15" cy="6" r="4" fill="none" stroke="currentColor" stroke-width="2.6"/><path fill="currentColor" d="M7.500 9h15q2 0 2.500 2l3.500 13.500q.7 3-2.500 3H4q-3.200 0-2.500-3L5 11q.5-2 2.500-2z"/><text x="15" y="23" text-anchor="middle">kg</text></svg>';
-const kg = (n) => `<span class="nb">${n}${KG}</span>`;
-const setText = (x, s) => (x.noKg ? `${s.reps}×` : `<span class="nb">${s.reps}× ${s.kg}${KG}</span>`);
+const kg = (n) => `<span class="nb w">${n}${KG}</span>`;
+const setText = (x, s) => (x.noKg ? `${s.reps}×` : `<span class="nb">${s.reps} · ${kg(s.kg)}</span>`);
 const spoken = (x, s) => `${s.reps} reps${x.noKg ? "" : `, ${s.kg} kg`}`;
-// "10× 10× 15× · 20 kg", or every set on its own when the weights differ
+// "10 · 10 · 15 · 20 kg", or every set on its own when the weights differ
 const allSets = (x) => {
-  const reps = x.sets.map((s) => `${s.reps}×`).join(" ");
-  if (x.noKg) return reps;
-  return x.sets.every((s) => s.kg === x.sets[0].kg) ? `${reps} · ${kg(x.sets[0].kg)}` : x.sets.map((s) => setText(x, s)).join(" · ");
+  if (x.noKg) return x.sets.map((s) => setText(x, s)).join(" ");
+  return x.sets.every((s) => s.kg === x.sets[0].kg) ? `${x.sets.map((s) => s.reps).join(" · ")} · ${kg(x.sets[0].kg)}` : x.sets.map((s) => setText(x, s)).join(", ");
 };
 const day = (t) => new Date(t).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 const HEART = '<svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 3 1.5-1.8 3-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>';
@@ -63,13 +62,13 @@ function stepper(id, value, unit, name) {
 const lastLog = (x) => S.log.flatMap((w) => w.items).find((y) => y.id === x.id);
 function lastTime(x, i) {
   const y = lastLog(x);
-  return y && y.sets[i] ? `Last time ${setText(y, y.sets[i])}` : "";
+  return y && y.sets[i] ? `Last time: ${setText(y, y.sets[i])}` : "";
 }
 function lastFelt(x) {
   const y = lastLog(x);
   return y && y.felt ? `<b>${FELT[y.felt]}</b>` : "";
 }
-const lastLine = (x, i) => [lastTime(x, i) || (lastFelt(x) && "Last time"), lastFelt(x)].filter(Boolean).join(" · ");
+const lastLine = (x, i) => [lastTime(x, i) || (lastFelt(x) && "Last time:"), lastFelt(x)].filter(Boolean).join(" · ");
 
 // where the big button leads from a finished set: an open set of this exercise, the next open exercise, or the end
 function nextOpen(r) {

@@ -22,7 +22,8 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .pic .m{stroke:var(--pink);stroke-width:6}.pic .b{stroke:var(--ink);stroke-width:8}.pic .h{fill:var(--ink)}
 .heart{width:.9em;height:.9em;fill:var(--pink);vertical-align:-.08em}
 .nb{white-space:nowrap}
-.kg{height:1.35em;margin-left:.15em;vertical-align:-.28em}.kg text{font:900 12.5px Nunito,sans-serif;fill:var(--bg)}
+.soft .w,.log .w{color:var(--ink)}
+.kg{height:1.1em;margin-left:.15em;vertical-align:-.16em}.kg text{font:900 12.5px Nunito,sans-serif;fill:var(--bg)}
 /* plan */
 .ex{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--ink);padding:14px 0;border-radius:0;border-bottom:1px solid var(--line)}
 .ex>div{flex:1}.ex .pic{width:84px;flex:none}
@@ -42,7 +43,7 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .step button{height:64px;border-radius:50%;background:var(--field);font-size:30px;line-height:1;padding:0}
 .step label{display:flex;align-items:baseline;justify-content:center;gap:8px}
 .step input{width:2.7em;font-size:46px;line-height:1;text-align:right;background:none;border:0;padding:0}
-.step span{color:var(--pink);width:1.3em;font:500 44px/1 Fredoka,Nunito,sans-serif}.step .kg{height:42px;margin:0;vertical-align:-4px}
+.step span{color:var(--pink);width:1.3em;font:500 44px/1 Fredoka,Nunito,sans-serif}.step .kg{height:30px;margin:0;vertical-align:-1px}
 .rate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .rate button{color:var(--soft);font-size:16px}.rate [aria-pressed=true]{background:var(--field);color:var(--pink)}
 .undo{display:block;margin:0 auto 4px}
