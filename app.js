@@ -209,14 +209,14 @@ function ask(text, yes, fn) {
 }
 
 // Older workouts come in through a link, so they never have to be in the public code (the part after # isn't sent anywhere).
-// #import=<id>;<exercise>:<reps>x<kg>,<reps>x<kg>;<exercise>:<reps>,<reps>_<next workout>, newest first
+// #import=<id>@<yyyy-mm-dd, optional>;<exercise>:<reps>x<kg>,<reps>x<kg>;<exercise>:<reps>,<reps>_<next workout>, newest first
 function importLink() {
-  const m = location.hash.match(/^#import=([\w.,:;-]+)$/);
+  const m = location.hash.match(/^#import=([\w.,:;@-]+)$/);
   if (!m) return;
   history.replaceState(null, "", location.pathname);
   const all = known(), workouts = m[1].split("_").map((w) => {
-    const [id, ...items] = w.split(";");
-    return { id, start: null, end: null, items: items.map((t) => {
+    const [head, ...items] = w.split(";"), [id, date] = head.split("@"), [y, m, d] = (date || "").split("-");
+    return { id, start: new Date(y, m - 1, d, 12).getTime() || null, end: null, items: items.map((t) => {
       const [ex, sets] = t.split(":"), x = all.find((y) => y.id === ex);
       if (!x || !/^[\d.]+(x[\d.]+)?(,[\d.]+(x[\d.]+)?)*$/.test(sets || "")) return null;
       return { id: x.id, name: x.name, pic: x.pic, noKg: x.noKg, sets: sets.split(",").map((v) => { const [r, k] = v.split("x"); return set(+r || 0, +k || 0); }) };
@@ -225,13 +225,14 @@ function importLink() {
   if (!workouts.length) return;
   ask(`Add ${plural(workouts.length, "workout")} from your notes?`, "Add", () => {
     // the plan takes over the newest weights, unless the exercise was already done in the app
+    const ids = workouts.map((w) => w.id); // opening a link again replaces these workouts, it doesn't add them twice
+    const again = S.log.some((w) => ids.includes(w.id));
     for (const p of S.plan) {
-      if (S.log.some((w) => w.start && w.items.some((x) => x.id === p.id))) continue;
+      if (again || S.log.some((w) => w.end && w.items.some((x) => x.id === p.id))) continue;
       const x = workouts.flatMap((w) => w.items).find((x) => x.id === p.id);
       if (x && !p.noKg) p.sets.forEach((s, i) => { s.kg = x.sets[Math.min(i, x.sets.length - 1)].kg; });
     }
-    const ids = workouts.map((w) => w.id); // opening the link twice doesn't add anything twice
-    S.log = [...S.log.filter((w) => !ids.includes(w.id)), ...workouts];
+    S.log = [...S.log.filter((w) => !ids.includes(w.id)), ...workouts].sort((a, b) => (b.start || 0) - (a.start || 0));
     save(); go("#history");
   });
 }
