@@ -32,6 +32,7 @@ const setText = (x, s) => (x.noKg ? `${s.reps} reps` : `${s.reps} × ${s.kg} kg`
 const allSets = (x) => (x.noKg ? `${x.sets.map((s) => s.reps).join(" · ")} reps`
   : x.sets.every((s) => s.kg === x.sets[0].kg) ? `${x.sets.map((s) => s.reps).join(" · ")} × ${x.sets[0].kg} kg` : x.sets.map((s) => setText(x, s)).join(", "));
 const day = (t) => new Date(t).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+const HEART = '<svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 3 1.5-1.8 3-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>';
 const mins = (w) => `${Math.max(1, Math.round((w.end - w.start) / 60000))} min`;
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const go = (h, replace) => { if (replace) location.replace(h); else location.hash = h; render(); };
@@ -76,7 +77,7 @@ function runScreen() {
     <nav class="tabs" aria-label="Exercises">${r.items.map((y, i) => `<button data-a="tab" data-i="${i}" class="${i === r.cur ? "on" : ""}" aria-label="${esc(y.name)}" ${i === r.cur ? 'aria-current="true"' : ""}>${pic(y.pic)}</button>`).join("")}</nav>
     <div class="mid"><div><h1>${esc(x.name)}</h1>
     <p class="soft" id="last">${lastLine(x, r.set)}</p></div>
-    <div class="chips">${x.sets.map((t, i) => `<button data-a="set" data-i="${i}" class="${t.done ? "done" : ""} ${i === r.set ? "on" : ""}" ${i === r.set ? 'aria-current="true"' : ""} aria-label="Set ${i + 1}, ${setText(x, t)}${t.done ? ", done" : ""}"><span>${setText(x, t)}</span></button>`).join("")}</div>
+    <div class="chips">${x.sets.map((t, i) => `<button data-a="set" data-i="${i}" class="${t.done ? "done" : ""} ${i === r.set ? "on" : ""}" ${i === r.set ? 'aria-current="true"' : ""} aria-label="Set ${i + 1}, ${setText(x, t)}${t.done ? ", done" : ""}">${HEART}<span>${setText(x, t)}</span></button>`).join("")}</div>
     ${stepper("reps", s.reps, "reps", "reps")}
     ${x.noKg ? "" : stepper("kg", s.kg, "kg", "weight")}
     ${openSet(x) < 0 ? `<button data-a="rate">${x.felt ? `Felt ${FELT[x.felt].toLowerCase()}` : "Rate this exercise"}</button>` : ""}
@@ -114,7 +115,7 @@ const logItems = (w) => `<dl>${w.items.map((x) => `<dt>${esc(x.name)}</dt><dd>${
 
 function doneScreen() {
   const w = S.log[0];
-  return `<h1>Workout done</h1><p class="soft">${mins(w)}, ${plural(w.items.reduce((n, x) => n + x.sets.length, 0), "set")}</p>
+  return `<h1>Workout done ${HEART}</h1><p class="soft">${mins(w)}, ${plural(w.items.reduce((n, x) => n + x.sets.length, 0), "set")}</p>
     <div class="log">${logItems(w)}</div><div class="end"><button class="go" data-a="home">Back to plan</button></div>`;
 }
 

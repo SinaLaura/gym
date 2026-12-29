@@ -20,6 +20,7 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .stick{position:sticky;bottom:0;margin-top:auto;padding-block:12px;background:var(--bg)}
 .pic{display:block;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .pic .m{stroke:var(--pink);stroke-width:6}.pic .b{stroke:var(--ink);stroke-width:8}.pic .h{fill:var(--ink)}
+.heart{width:.9em;height:.9em;fill:var(--pink);vertical-align:-.08em}
 /* plan */
 .ex{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--ink);padding:14px 0;border-radius:0;border-bottom:1px solid var(--line)}
 .ex>div{flex:1}.ex .pic{width:84px;flex:none}
@@ -33,6 +34,7 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .chips{display:flex;gap:8px;overflow-x:auto;flex:none}
 .chips button{flex:1 0 92px;padding:6px 4px;color:var(--soft);border-bottom:3px solid transparent;border-radius:0}
 .chips .done{color:var(--pink)}
+.chips .heart{display:block;margin:0 auto 2px;visibility:hidden}.chips .done .heart{visibility:visible}
 .chips .on{color:var(--ink);border-color:var(--pink)}
 .step{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;gap:8px}
 .step button{height:64px;border-radius:50%;background:var(--field);font-size:30px;line-height:1;padding:0}
