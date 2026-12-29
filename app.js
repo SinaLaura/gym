@@ -32,11 +32,17 @@ const KG = '<svg class="kg" viewBox="0 0 30 28"><circle cx="15" cy="6" r="4" fil
 const kg = (n) => `<span class="nb w">${n}${KG}</span>`;
 const setText = (x, s) => (x.noKg ? `${s.reps}×` : `<span class="nb">${s.reps} · ${kg(s.kg)}</span>`);
 const spoken = (x, s) => `${s.reps} reps${x.noKg ? "" : `, ${s.kg} kg`}`;
-// "10 · 10 · 15 · 20 kg", or every set on its own when the weights differ
+// Sets in a row with the same weight share it: "10 · 10 · 15 · 20 kg" or "10 · 35 kg, 10 · 8 · 40 kg"
 const allSets = (x) => {
   if (x.noKg) return x.sets.map((s) => setText(x, s)).join(" ");
-  return x.sets.every((s) => s.kg === x.sets[0].kg) ? `${x.sets.map((s) => s.reps).join(" · ")} · ${kg(x.sets[0].kg)}` : x.sets.map((s) => setText(x, s)).join(", ");
+  const groups = [];
+  for (const s of x.sets) {
+    const g = groups[groups.length - 1];
+    if (g && g.kg === s.kg) g.reps.push(s.reps); else groups.push({ kg: s.kg, reps: [s.reps] });
+  }
+  return groups.map((g) => `<span class="nb">${g.reps.join(" · ")} · ${kg(g.kg)}</span>`).join(", ");
 };
+const shortDay = (t) => !t ? "Notes" : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(Date.now() - t > 330 * 864e5 && { year: "2-digit" }) });
 const day = (t) => !t ? "From your notes" : new Date(t).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 const HEART = '<svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 3 1.5-1.8 3-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>';
 const mins = (w) => `${Math.max(1, Math.round((w.end - w.start) / 60000))} min`;
@@ -128,10 +134,21 @@ function doneScreen() {
     <div class="log">${logItems(w)}</div><div class="end"><button class="go" data-a="home">Back to plan</button></div>`;
 }
 
+// History by exercise, so the days stand right below each other. A day opens the whole workout.
+const RECENT = 5;
+const unfolded = new Set();
+const logKey = (w) => String(w.id || w.start);
 function historyScreen() {
-  return `<div class="bar"><button class="quiet" data-a="home">Plan</button></div><h1>History</h1>` +
-    (S.log.map((w, i) => `<section class="log"><div class="bar"><h2>${day(w.start)}</h2><button class="quiet" data-a="dellog" data-i="${i}" aria-label="Delete workout: ${day(w.start)}">Delete</button></div>
-      ${w.end ? `<p class="soft">${mins(w)}</p>` : ""}${logItems(w)}</section>`).join("") || `<p class="soft">Finished workouts show up here.</p>`);
+  const list = known().map((x) => ({ x, rows: S.log.flatMap((w) => w.items.filter((y) => y.id === x.id).map((y) => ({ w, y }))) })).filter((e) => e.rows.length);
+  return `<div class="bar"><button data-a="home">Plan</button></div><h1>History</h1>` +
+    (list.map(({ x, rows }) => `<section class="log"><div class="bar"><h2>${esc(x.name)}</h2>${pic(x.pic)}</div>
+      ${(unfolded.has(x.id) ? rows : rows.slice(0, RECENT)).map(({ w, y }) => `<button class="past" data-a="openlog" data-k="${esc(logKey(w))}"><span class="soft">${shortDay(w.start)}</span><span>${allSets(y)}</span><span class="pinked">${y.felt ? FELT[y.felt] : ""}</span></button>`).join("")}
+      ${rows.length > RECENT && !unfolded.has(x.id) ? `<button data-a="unfold" data-id="${esc(x.id)}">Show all ${rows.length}</button>` : ""}</section>`).join("") || `<p class="soft">Finished workouts show up here.</p>`);
+}
+const openLog = () => S.log.find((w) => location.hash === "#log/" + logKey(w));
+function logScreen(w) {
+  return `<div class="bar"><button data-a="history">History</button><button data-a="dellog">Delete</button></div>
+    <h1>${day(w.start)}</h1>${w.end ? `<p class="soft">${mins(w)}</p>` : ""}${logItems(w)}`;
 }
 
 function editScreen(x) {
@@ -154,7 +171,7 @@ const editing = () => S.plan.find((x) => location.hash === "#edit/" + x.id);
 let shown = null;
 function render() {
   const h = location.hash, x = editing();
-  $("app").innerHTML = x ? editScreen(x) : h === "#workout" && S.run ? runScreen() : h === "#done" && S.log[0] ? doneScreen() : h.startsWith("#add/") ? addScreen() : h === "#history" ? historyScreen() : planScreen();
+  $("app").innerHTML = x ? editScreen(x) : h === "#workout" && S.run ? runScreen() : h === "#done" && S.log[0] ? doneScreen() : h.startsWith("#add/") ? addScreen() : openLog() ? logScreen(openLog()) : h === "#history" ? historyScreen() : planScreen();
   if (shown !== h) { scrollTo(0, 0); shown = h; }
   $("app").querySelectorAll(".on").forEach((e) => { e.parentNode.scrollLeft = e.offsetLeft - e.parentNode.offsetLeft - 60; });
   keepAwake();
@@ -289,7 +306,12 @@ const ACTIONS = {
     if (open === all.length) ask("No set is done yet. Stop this workout?", "Stop", finish);
     else ask(`Finish now? ${plural(open, "set")} still open.`, "Finish", finish);
   },
-  dellog(d) { const w = S.log[d.i]; ask(w.start ? `Delete the workout of ${day(w.start)}?` : "Delete this workout from your notes?", "Delete", () => { S.log.splice(S.log.indexOf(w), 1); save(); render(); }); },
+  openlog: (d) => go("#log/" + d.k),
+  unfold(d) { unfolded.add(d.id); render(); },
+  dellog() {
+    const w = openLog();
+    ask(w.start ? `Delete the workout of ${day(w.start)}?` : "Delete this workout from your notes?", "Delete", () => { S.log.splice(S.log.indexOf(w), 1); save(); go("#history", true); });
+  },
   addset() { const x = editing(); x.sets.push(copy(x.sets[x.sets.length - 1])); save(); render(); },
   delset(d) { editing().sets.splice(+d.i, 1); save(); render(); },
   move(d) {
