@@ -226,11 +226,14 @@ function pastRows(id, act) { // act: what a tap on a day does
   return (all ? rows : rows.slice(0, RECENT)).map(({ w, y }) => `<button class="past" data-a="${act}" data-k="${esc(logKey(w))}"><span class="soft">${shortDay(w.start)}</span><span>${allSets(y)}</span><span>${y.felt ? face(y.felt) : ""}</span></button>`).join("") +
     (rows.length > RECENT && !all ? `<button data-a="unfold" data-id="${esc(id)}">Show all ${rows.length}</button>` : "");
 }
+let pasting = false; // the field for an import link is open
 function historyScreen() {
   const list = known().filter((x) => daysOf(x.id).length);
   return `<div class="bar"><button data-a="home">Back</button></div><h1>History</h1>` +
     (list.map((x) => `<section class="log"><div class="bar"><h2>${esc(x.name)}</h2>${pic(x.pic)}</div>
-      ${pastRows(x.id, "openlog")}</section>`).join("") || `<p class="soft">Finished workouts show up here.</p>`);
+      ${pastRows(x.id, "openlog")}</section>`).join("") || `<p class="soft">Finished workouts show up here.</p>`) +
+    (pasting ? `<div class="new"><input class="field" id="paste" placeholder="Paste the link" aria-label="Import link" autocomplete="off"><button data-a="importpaste">Import</button></div><p class="soft" id="pastemsg"></p>`
+      : '<button class="line" data-a="importform">Import workouts</button>');
 }
 const openLog = () => S.log.find((w) => location.hash === "#log/" + logKey(w));
 function logScreen(w) {
@@ -315,10 +318,16 @@ function ask(text, yes, fn) {
 
 // Older workouts come in through a link, so they never have to be in the public code (the part after # isn't sent anywhere).
 // #import=<id>@<yyyy-mm-dd, optional>;<exercise>:<reps>x<kg>,<reps>x<kg>;<exercise>:<reps>,<reps>_<next workout>, newest first
+// On an iPhone the app on the home screen doesn't share data with Safari, so a link can also be pasted into the app.
 function importLink() {
-  const m = location.hash.match(/^#import=([\w.,:;@-]+)$/);
-  if (!m) return;
+  if (!location.hash.startsWith("#import=")) return;
+  const text = location.hash;
   history.replaceState(null, "", location.pathname);
+  importText(text);
+}
+function importText(text) { // false: there is nothing to import in it
+  const m = text.match(/#import=([\w.,:;@-]+)/);
+  if (!m) return false;
   const all = known(), parts = m[1].split("_").map((w) => {
     const [head, ...items] = w.split(";"), [id, date] = head.split("@"), [y, m, d] = (date || "").split("-");
     return { id, start: new Date(y, m - 1, d, 12).getTime() || null, end: null, items: items.map((t) => {
@@ -328,7 +337,7 @@ function importLink() {
     }).filter(Boolean) };
   }).filter((w) => w.id && w.items.length);
   const next = parts.find((w) => w.id === "next"), workouts = parts.filter((w) => w !== next); // "next": the sets to start with, not a workout
-  if (!workouts.length) return;
+  if (!workouts.length) return false;
   ask(`Add ${plural(workouts.length, "workout")} from your notes?`, "Add", () => {
     // the plan takes over the newest sets, unless the exercise was already done in the app
     const ids = workouts.map((w) => w.id); // opening a link again replaces these workouts, it doesn't add them twice
@@ -340,13 +349,16 @@ function importLink() {
       if (n) p.sets = n.sets; else if (x) useLast(p, x.sets);
     }
     S.log = [...S.log.filter((w) => !ids.includes(w.id)), ...workouts].sort((a, b) => (b.start || 0) - (a.start || 0));
-    save(); go("#history");
+    pasting = false;
+    save(); go("#history", true);
   });
+  return true;
 }
 
 const ACTIONS = {
   home: () => go("#"),
-  history: () => go("#history"),
+  history: () => { pasting = false; go("#history"); },
+
   add: (d) => go("#add/" + d.to),
   back: () => go(toRun() ? "#workout" : "#", true),
   pick: (d) => addTo(known().find((x) => x.id === d.id)),
@@ -427,6 +439,8 @@ const ACTIONS = {
     if (open === all.length) ask("No set is done yet. Stop this workout?", "Stop", finish);
     else ask(`Finish now? ${plural(open, "set")} still open.`, "Finish", finish);
   },
+  importform() { pasting = true; render(); $("paste").focus(); },
+  importpaste() { if (!importText($("paste").value)) $("pastemsg").textContent = "This isn’t an import link."; },
   openlog: (d) => go("#log/" + d.k),
   unfold(d) { unfolded.add(d.id); render(); },
   dellog() {
