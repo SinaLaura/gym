@@ -65,11 +65,12 @@ function planScreen() {
     <div class="stick"><button class="go" data-a="start" ${active().length || S.run ? "" : "disabled"}>${S.run ? "Continue workout" : "Start workout"}</button></div>
     <p class="soft" style="text-align:center">${esc(window.GYM_VERSION || "")}</p>`;
 }
-function editScreen() {
-  return `<h1>Edit</h1><div>${S.plan.map((x) => `<div class="edit ${x.muted ? "muted" : ""}"><input class="field" data-f="name" data-id="${esc(x.id)}" value="${esc(x.name)}" aria-label="Name" autocomplete="off">${noteField(x)}
-      <div><button data-a="mute" data-id="${esc(x.id)}" aria-label="${x.muted ? "Unmute" : "Mute"} ${esc(x.name)}">${x.muted ? "Unmute" : "Mute"}</button>
-      <button data-a="drop" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">Remove</button>
-      <label class="check"><input type="checkbox" data-f="noKg" data-id="${esc(x.id)}" ${x.noKg ? "checked" : ""}>No weight</label></div></div>`).join("")}</div>
+function editScreen() { // the same list, with the name and the note to write in and two actions
+  return `<div class="bar"><h1>Edit</h1></div><div>${S.plan.map((x) => `<div class="ex ${x.muted ? "muted" : ""}"><div>
+      <textarea class="write name" data-f="name" data-id="${esc(x.id)}" rows="1" maxlength="60" aria-label="Name">${esc(x.name)}</textarea>
+      <p class="soft">${allSets(x)}${lastFelt(x) && ` ${lastFelt(x)}`}</p>${noteField(x)}
+      <div class="acts"><button data-a="mute" data-id="${esc(x.id)}" aria-label="${x.muted ? "Unmute" : "Mute"} ${esc(x.name)}">${x.muted ? "Unmute" : "Mute"}</button>
+      <button data-a="drop" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">Remove</button></div></div>${pic(x.pic)}</div>`).join("")}</div>
     <div class="stick"><button class="go" data-a="home">Done</button></div>`;
 }
 
@@ -446,15 +447,15 @@ function read(el, final) {
   }
   const { f, id } = el.dataset, v = el.value;
   if (!f) return;
-  if (id) { // the edit page
-    const x = S.plan.find((p) => p.id === id), same = [x, ...(S.run ? S.run.items : [])].filter((y) => y.id === id);
+  if (id) { // the name, on the edit page
+    fitNotes();
     if (!final) return;
-    if (f === "noKg") for (const y of same) y.noKg = el.checked;
-    else if (v.trim()) {
+    const x = S.plan.find((p) => p.id === id), name = v.trim().replace(/\s+/g, " ");
+    if (name) {
       x.helps = helps(x); // doesn't depend on the name any more
-      for (const y of [...same, ...S.log.flatMap((w) => w.items).filter((y) => y.id === id)]) y.name = v.trim();
+      for (const y of [x, ...(S.run ? S.run.items : []), ...S.log.flatMap((w) => w.items)]) if (y.id === id) y.name = name;
     }
-    if (f === "name") el.value = x.name;
+    el.value = x.name; fitNotes();
     return save();
   }
   const r = S.run, s = r.items[r.cur].sets[r.set];

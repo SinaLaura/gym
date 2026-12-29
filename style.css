@@ -42,6 +42,9 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .step label span{position:relative}.step small{position:absolute;top:100%;left:20px;transform:translateX(-50%);font:14px/1.2 Nunito,sans-serif;color:var(--soft)}
 /* note: looks like plain text until tapped */
 .write{display:block;width:100%;margin-top:4px;padding:4px 0;border:0;border-bottom:1px solid transparent;border-radius:0;background:none;color:var(--ink);font:inherit;font-size:16px;line-height:1.4;resize:none;overflow:hidden}
+.name{margin:0;padding:0 0 2px;font:500 21px/1.15 Fredoka,Nunito,sans-serif}
+.muted .pic,.muted .write,.muted p{opacity:.4}
+.acts{display:flex;gap:22px;margin-left:-4px}.acts button{min-height:44px}
 .write::placeholder{color:var(--soft);opacity:.7}
 .write:focus{outline:0;border-color:var(--line)}
 .note{font-size:16px;color:var(--ink)}
@@ -78,8 +81,6 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 /* edit */
 .field{display:block;width:100%;min-height:50px;background:var(--field);border:0;border-radius:14px;padding:8px 14px;font-size:18px}
 .field::placeholder{color:var(--soft)}
-.edit{padding:12px 0 4px;border-bottom:1px solid var(--line)}.edit.muted .field{color:var(--soft)}
-.edit>div{display:flex;align-items:center;gap:22px}.edit .check{margin-left:auto}
 .new{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px}
 .check{display:flex;gap:12px;align-items:center;min-height:44px}
 .check input{width:22px;height:22px;accent-color:var(--deep)}
