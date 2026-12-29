@@ -127,7 +127,6 @@ function addTo(x, isNew) { // to the running workout or to the plan
   delete c.felt;
   c.sets = c.sets.map((s) => set(s.reps, s.kg));
   if (toRun()) {
-    c.sets.forEach((s) => { s.was = s.kg; });
     list.push(c); select(list.length - 1); save(); go("#workout", true);
   } else { list.push(c); save(); go(isNew ? "#edit/" + c.id : "#", true); }
 }
@@ -200,13 +199,18 @@ function select(i) {
   S.run.cur = i;
   S.run.set = Math.max(0, openSet(S.run.items[i]));
 }
+// The plan always shows what was done last. Sets that weren't done keep their planned values.
+function useLast(p, sets) {
+  p.sets = [...sets.map((s, i) => ({ ...set(s.reps, s.kg), ...(i >= p.sets.length && { extra: true }) })), ...p.sets.slice(sets.length)];
+}
 function finish() {
   const r = S.run;
   const items = r.items.map((x) => ({ ...x, sets: x.sets.filter((s) => s.done).map((s) => set(s.reps, s.kg)) })).filter((x) => x.sets.length);
-  // a weight changed during the workout becomes the new weight in the plan
   for (const x of r.items) {
     const p = S.plan.find((p) => p.id === x.id);
-    if (p) x.sets.forEach((s, i) => { if (s.done && s.kg !== s.was && p.sets[i]) p.sets[i].kg = s.kg; });
+    if (!p || !x.sets.some((s) => s.done)) continue;
+    const sets = x.sets.filter((s) => s.done || !s.extra); // an extra set that wasn't done is gone again
+    p.sets = sets.map((s) => ({ ...set(s.reps, s.kg), ...(s.extra && { extra: true }) }));
   }
   S.run = null;
   if (items.length) S.log.unshift({ start: r.start, end: Date.now(), items });
@@ -247,13 +251,13 @@ function importLink() {
   }).filter((w) => w.id && w.items.length);
   if (!workouts.length) return;
   ask(`Add ${plural(workouts.length, "workout")} from your notes?`, "Add", () => {
-    // the plan takes over the newest weights, unless the exercise was already done in the app
+    // the plan takes over the newest sets, unless the exercise was already done in the app
     const ids = workouts.map((w) => w.id); // opening a link again replaces these workouts, it doesn't add them twice
     const again = S.log.some((w) => ids.includes(w.id));
     for (const p of S.plan) {
       if (again || S.log.some((w) => w.end && w.items.some((x) => x.id === p.id))) continue;
       const x = workouts.flatMap((w) => w.items).find((x) => x.id === p.id);
-      if (x && !p.noKg) p.sets.forEach((s, i) => { s.kg = x.sets[Math.min(i, x.sets.length - 1)].kg; });
+      if (x) useLast(p, x.sets);
     }
     S.log = [...S.log.filter((w) => !ids.includes(w.id)), ...workouts].sort((a, b) => (b.start || 0) - (a.start || 0));
     save(); go("#history");
@@ -278,7 +282,6 @@ const ACTIONS = {
   start() {
     if (!S.run) {
       const items = copy(S.plan);
-      items.forEach((x) => x.sets.forEach((s) => { s.was = s.kg; }));
       S.run = { start: Date.now(), cur: 0, set: 0, items };
       save();
     }
@@ -298,7 +301,7 @@ const ACTIONS = {
   },
   moreset() { // one more set, only for this workout
     const r = S.run, x = r.items[r.cur], last = x.sets[x.sets.length - 1];
-    x.sets.push({ ...set(last.reps, last.kg), was: last.kg, extra: true });
+    x.sets.push({ ...set(last.reps, last.kg), extra: true });
     if (x.sets[r.set].done) r.set = openSet(x);
     save(); render();
   },
@@ -367,6 +370,10 @@ document.addEventListener("input", (e) => read(e.target, false));
 document.addEventListener("change", (e) => read(e.target, true));
 
 addEventListener("hashchange", () => { importLink(); if (shown !== location.hash) render(); }); // the back button
+if (!load("lastdone", false)) { // once: up to v16 the plan kept its own reps
+  for (const p of S.plan) { const y = lastLog(p); if (y) useLast(p, y.sets); }
+  store("lastdone", true); save();
+}
 render();
 importLink();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
