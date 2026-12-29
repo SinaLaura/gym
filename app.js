@@ -149,25 +149,32 @@ const helps = (x) => x.id === "pullup" || /assist/i.test(x.name);
 const reps = (x) => x.sets.reduce((n, s) => n + s.reps, 0);
 const lifted = (x) => x.sets.reduce((n, s) => n + s.reps * s.kg, 0);
 const moved = (x) => (x.noKg || helps(x) ? 0 : lifted(x));
-const total = (items) => ({ reps: items.reduce((n, x) => n + reps(x), 0), kg: items.reduce((n, x) => n + moved(x), 0) });
 const diff = (n) => { const v = Math.round(n * 2) / 2; return (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toLocaleString("en-GB"); };
 const cells = (d) => `<b>${diff(d.reps)} reps</b><b>${d.kg === null ? "" : `${diff(d.kg)} kg${d.help ? " help" : ""}`}</b>`;
 
-function comparison(w, past) { // past: opened from the history
+// One perspective: the two totals; a tap opens the exercises they are made of. pairs: [exercise now, before, note].
+function versus(title, pairs) {
+  const sum = { reps: 0, kg: 0 };
+  const rows = pairs.map(([x, y, note]) => {
+    const any = x || y, name = `<span>${esc(any.name)}${note ? `<small>${note}</small>` : ""}</span>`;
+    if (x && !y && note === undefined) return `<div>${name}<b class="wide">First time</b></div>`;
+    const d = { reps: (x ? reps(x) : 0) - (y ? reps(y) : 0), kg: any.noKg ? null : (x ? moved(x) : 0) - (y ? moved(y) : 0) };
+    sum.reps += d.reps; sum.kg += d.kg || 0;
+    if (helps(any)) { d.help = true; d.kg = x && y ? lifted(x) / (reps(x) || 1) - lifted(y) / (reps(y) || 1) : null; }
+    return `<div>${name}${cells(d)}</div>`;
+  });
+  return `<details class="cmp"><summary><span class="soft">${title}</span>
+    <span class="sum">${diff(sum.reps)}<small>reps</small></span><span class="sum">${diff(sum.kg)}<small>kg</small></span></summary>${rows.join("")}</details>`;
+}
+function comparison(w) {
   const older = S.log.slice(S.log.indexOf(w) + 1), last = older[0];
   if (!last) return "";
-  const now = total(w.items), then = total(last.items), sum = { reps: 0, kg: 0 };
-  const rows = w.items.map((x) => {
-    const before = older.find((o) => o.items.some((y) => y.id === x.id));
-    if (!before) return `<div><span>${esc(x.name)}</span><b class="wide">First time</b></div>`;
-    const y = before.items.find((y) => y.id === x.id), d = { reps: reps(x) - reps(y), kg: x.noKg ? null : moved(x) - moved(y) };
-    sum.reps += d.reps; sum.kg += d.kg || 0;
-    if (helps(x)) { d.help = true; d.kg = lifted(x) / (reps(x) || 1) - lifted(y) / (reps(y) || 1); }
-    return `<div><span>${esc(x.name)}<small>${shortDay(before.start)}</small></span>${cells(d)}</div>`;
-  });
-  return `<section><p class="soft">Compared to ${past ? "the visit before" : "your last visit"}, ${shortDay(last.start)}</p>
-      <p class="sum"><span>${diff(now.reps - then.reps)}<small>reps</small></span><span>${diff(now.kg - then.kg)}<small>kg</small></span></p></section>
-    <section class="cmp"><p class="soft">${past ? "Each exercise compared to the time before" : "Compared to the last time you did each exercise"}</p>${rows.join("")}<div class="tot"><span>Total</span>${cells(sum)}</div></section>`;
+  const find = (o, x) => o.items.find((y) => y.id === x.id);
+  const visit = [...w.items.map((x) => [x, find(last, x), find(last, x) ? "" : "Not done last time"]),
+    ...last.items.filter((y) => !find(w, y)).map((y) => [null, y, "Not done this time"])];
+  const each = w.items.map((x) => { const o = older.find((o) => find(o, x)); return o ? [x, find(o, x), shortDay(o.start)] : [x]; });
+  return versus(`Compared to the visit before, ${shortDay(last.start)}`, visit) +
+    (each.some(([, y]) => y) ? versus("Compared to the time before, per exercise", each) : "");
 }
 
 function doneScreen() {
@@ -190,7 +197,7 @@ function historyScreen() {
 const openLog = () => S.log.find((w) => location.hash === "#log/" + logKey(w));
 function logScreen(w) {
   return `<div class="bar"><button data-a="history">History</button><button data-a="dellog">Delete</button></div>
-    <h1>${day(w.start)}</h1>${w.end ? `<p class="soft">${mins(w)}</p>` : ""}${logItems(w)}${comparison(w, true)}`;
+    <h1>${day(w.start)}</h1>${w.end ? `<p class="soft">${mins(w)}</p>` : ""}${logItems(w)}${comparison(w)}`;
 }
 
 function editScreen(x) {
