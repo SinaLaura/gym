@@ -363,7 +363,10 @@ const ACTIONS = {
   },
   drop(d) { // off the list; the history stays, and it can be added again
     const x = S.plan.find((p) => p.id === d.id), off = () => { S.plan.splice(S.plan.indexOf(x), 1); leaveRun(x.id); save(); render(); };
-    if (lastLog(x) || DEFAULT_PLAN.some((p) => p.id === x.id)) off(); else ask(`Delete ${x.name}?`, "Delete", off);
+    const back = "You can bring it back under “Add exercise”.";
+    if (lastLog(x)) ask(`Remove ${x.name}? It disappears from your list and your workouts. Your history stays. ${back}`, "Remove", off);
+    else if (DEFAULT_PLAN.some((p) => p.id === x.id)) ask(`Remove ${x.name}? It disappears from your list and your workouts. ${back}`, "Remove", off);
+    else ask(`Delete ${x.name}? You haven’t done it yet, so it will be gone completely.`, "Delete", off);
   },
   peek() { const x = S.run.items[S.run.cur]; peeked = peeked === x.id ? null : x.id; render(); },
   usesets(d) { // the sets of an earlier day become the draft; sets already done today stay
