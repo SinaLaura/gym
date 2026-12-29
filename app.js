@@ -63,7 +63,7 @@ function planScreen() {
     <div>${S.plan.map((x) => `<div class="ex ${x.muted ? "muted" : ""}"><div><h2>${esc(x.name)}</h2>
       <p class="soft">${allSets(x)}${lastFelt(x) && ` ${lastFelt(x)}`}</p></div>${pic(x.pic)}</div>`).join("")}</div>
     <div><button class="line" data-a="add" data-to="list">Add exercise</button>${S.plan.length ? '<button class="line" data-a="edit">Edit exercises</button>' : ""}</div>
-    <div class="stick"><button class="go" data-a="start" ${active().length || S.run ? "" : "disabled"}>${going() ? "Continue ankabootying" : "Anka-booty calling"}</button></div>
+    <div class="stick"><button class="go" data-a="start" ${active().length || S.run ? "" : "disabled"}>${going() ? "Continue ankabootying" : "Ankabooty calling"}</button></div>
     <p class="soft" style="text-align:center">${esc(window.GYM_VERSION || "")}</p>`;
 }
 function editScreen() { // the same list, with the name and the note to write in and two actions
