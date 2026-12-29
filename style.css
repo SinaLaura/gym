@@ -78,7 +78,8 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 /* edit */
 .field{display:block;width:100%;min-height:50px;background:var(--field);border:0;border-radius:14px;padding:8px 14px;font-size:18px}
 .field::placeholder{color:var(--soft)}
-.drop{display:block;min-height:36px;padding:2px 0}
+.edit{padding:12px 0 4px;border-bottom:1px solid var(--line)}.edit.muted .field{color:var(--soft)}
+.edit>div{display:flex;align-items:center;gap:22px}.edit .check{margin-left:auto}
 .new{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px}
 .check{display:flex;gap:12px;align-items:center;min-height:44px}
 .check input{width:22px;height:22px;accent-color:var(--deep)}

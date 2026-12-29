@@ -56,13 +56,21 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const go = (h, replace) => { if (replace) location.replace(h); else location.hash = h; render(); };
 
 // --- screens ---
+const active = () => S.plan.filter((x) => !x.muted); // muted ones stand at the end of the list
 function planScreen() {
   return `<div class="bar"><h1>Gym</h1><button data-a="history">History</button></div>
-    <div>${S.plan.map((x) => `<button class="ex" data-a="open" data-id="${esc(x.id)}"><div><h2>${esc(x.name)}</h2>
+    <div>${S.plan.map((x) => `<button class="ex" data-a="open" data-id="${esc(x.id)}" ${x.muted ? 'disabled aria-description="muted"' : ""}><div><h2>${esc(x.name)}</h2>
       <p class="soft">${allSets(x)}${lastFelt(x) && ` ${lastFelt(x)}`}</p></div>${pic(x.pic)}</button>`).join("")}</div>
-    <button data-a="add" data-to="list">Add exercise</button>
-    <div class="stick"><button class="go" data-a="start" ${S.plan.length || S.run ? "" : "disabled"}>${S.run ? "Continue workout" : "Start workout"}</button></div>
+    <div class="bar"><button data-a="add" data-to="list">Add exercise</button>${S.plan.length ? '<button data-a="edit">Edit</button>' : ""}</div>
+    <div class="stick"><button class="go" data-a="start" ${active().length || S.run ? "" : "disabled"}>${S.run ? "Continue workout" : "Start workout"}</button></div>
     <p class="soft" style="text-align:center">${esc(window.GYM_VERSION || "")}</p>`;
+}
+function editScreen() {
+  return `<h1>Edit</h1><div>${S.plan.map((x) => `<div class="edit ${x.muted ? "muted" : ""}"><input class="field" data-f="name" data-id="${esc(x.id)}" value="${esc(x.name)}" aria-label="Name" autocomplete="off">
+      <div><button data-a="mute" data-id="${esc(x.id)}" aria-label="${x.muted ? "Unmute" : "Mute"} ${esc(x.name)}">${x.muted ? "Unmute" : "Mute"}</button>
+      <button data-a="drop" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">Remove</button>
+      <label class="check"><input type="checkbox" data-f="noKg" data-id="${esc(x.id)}" ${x.noKg ? "checked" : ""}>No weight</label></div></div>`).join("")}</div>
+    <div class="stick"><button class="go" data-a="home">Done</button></div>`;
 }
 
 function stepper(id, value, unit, name) {
@@ -126,22 +134,30 @@ const toRun = () => location.hash === "#add/run" && !!S.run;
 const target = () => (toRun() ? S.run.items : S.plan);
 function addScreen() {
   const there = (x) => target().some((y) => y.id === x.id);
-  const list = known().sort((a, b) => there(a) - there(b));
+  const list = known().filter((x) => !there(x) && !S.plan.some((p) => p.id === x.id && p.muted));
   return `<div class="bar"><button class="quiet" data-a="back">Back</button></div><h1>Add exercise</h1>
     <div class="new"><input class="field" id="newname" placeholder="New exercise" aria-label="New exercise" autocomplete="off"><button data-a="create">Add</button></div>
     <label class="check"><input type="checkbox" id="newnokg">No weight</label>
     <label class="check"><input type="checkbox" id="newhelps">The weight helps me</label>
-    <div>${list.map((x) => (there(x) && !toRun()
-      ? `<div class="ex"><div><h2>${esc(x.name)}</h2><button class="drop" data-a="drop" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">Remove</button></div>${pic(x.pic)}</div>`
-      : `<button class="ex" data-a="pick" data-id="${esc(x.id)}" ${there(x) ? "disabled" : ""}><div><h2>${esc(x.name)}</h2>
-      <p class="soft">${there(x) ? "Already in this workout" : allSets(x)}</p></div>${pic(x.pic)}</button>`)).join("")}</div>`;
+    <div>${list.map((x) => `<button class="ex" data-a="pick" data-id="${esc(x.id)}"><div><h2>${esc(x.name)}</h2>
+      <p class="soft">${allSets(x)}</p></div>${pic(x.pic)}</button>`).join("")}</div>`;
+}
+const mutedLast = () => { S.plan = [...active(), ...S.plan.filter((x) => x.muted)]; };
+function leaveRun(id) { // muted or removed: also out of the running workout, unless a set is already done
+  const r = S.run, i = r ? r.items.findIndex((x) => x.id === id) : -1;
+  if (i < 0 || begun(r.items[i])) return;
+  const now = r.items[r.cur];
+  r.items.splice(i, 1);
+  if (!r.items.length) S.run = null; else if (r.items.includes(now)) r.cur = r.items.indexOf(now); else { r.cur = Math.min(i, r.items.length - 1); r.set = Math.max(0, openSet(r.items[r.cur])); }
 }
 function addTo(x) { // to the list, and to the workout if one is running
   const c = copy(x);
-  delete c.felt;
+  delete c.felt; delete c.muted;
   c.sets = c.sets.map((s) => set(s.reps, s.kg));
-  const inRun = toRun();
+  const inRun = toRun(), muted = S.plan.find((y) => y.id === c.id && y.muted);
+  if (muted) S.plan.splice(S.plan.indexOf(muted), 1); // added again: no longer muted
   for (const list of [S.plan, S.run && S.run.items]) if (list && !list.some((y) => y.id === c.id)) list.push(copy(c));
+  mutedLast();
   if (inRun) select(S.run.items.findIndex((y) => y.id === c.id));
   save(); go(inRun ? "#workout" : "#", true);
 }
@@ -219,7 +235,7 @@ function logScreen(w) {
 let shown = null;
 function render() {
   const h = location.hash;
-  $("app").innerHTML = h === "#workout" && S.run ? runScreen() : h === "#done" && S.log[0] ? doneScreen() : h.startsWith("#add/") ? addScreen() : openLog() ? logScreen(openLog()) : h === "#history" ? historyScreen() : planScreen();
+  $("app").innerHTML = h === "#workout" && S.run ? runScreen() : h === "#done" && S.log[0] ? doneScreen() : h.startsWith("#add/") ? addScreen() : openLog() ? logScreen(openLog()) : h === "#edit" ? editScreen() : h === "#history" ? historyScreen() : planScreen();
   fitNote();
   if (shown !== h) { scrollTo(0, 0); shown = h; }
   $("app").querySelectorAll(".on").forEach((e) => { e.parentNode.scrollLeft = e.offsetLeft - e.parentNode.offsetLeft - 60; });
@@ -261,6 +277,7 @@ function finish() {
   // next time in the order of today; exercises that weren't done come after
   const today = r.items.filter(begun).map((x) => S.plan.find((p) => p.id === x.id)).filter(Boolean);
   S.plan = [...today, ...S.plan.filter((p) => !today.includes(p))];
+  mutedLast();
   S.run = null;
   if (items.length) S.log.unshift({ start: r.start, end: Date.now(), items });
   save();
@@ -327,17 +344,25 @@ const ACTIONS = {
     addTo(old);
   },
   start() {
-    if (!S.run) S.run = { start: Date.now(), cur: 0, set: 0, items: copy(S.plan) };
+    if (!S.run) S.run = { start: Date.now(), cur: 0, set: 0, items: copy(active()) };
     save(); go("#workout");
   },
   open(d) { // a tap on an exercise goes straight to it
-    if (!S.run) S.run = { start: Date.now(), cur: 0, set: 0, items: copy(S.plan) };
+    if (!S.run) S.run = { start: Date.now(), cur: 0, set: 0, items: copy(active()) };
     if (!S.run.items.some((x) => x.id === d.id)) S.run.items.push(copy(S.plan.find((x) => x.id === d.id)));
     select(S.run.items.findIndex((x) => x.id === d.id));
     save(); go("#workout");
   },
+  edit: () => go("#edit"),
+  mute(d) { // out of the workouts, greyed out at the end of the list: the newest one first
+    const x = S.plan.find((p) => p.id === d.id);
+    S.plan.splice(S.plan.indexOf(x), 1);
+    S.plan.splice(active().length, 0, x);
+    if (x.muted) delete x.muted; else { x.muted = true; leaveRun(x.id); }
+    save(); render();
+  },
   drop(d) { // off the list; the history stays, and it can be added again
-    const x = S.plan.find((p) => p.id === d.id), off = () => { S.plan.splice(S.plan.indexOf(x), 1); save(); render(); };
+    const x = S.plan.find((p) => p.id === d.id), off = () => { S.plan.splice(S.plan.indexOf(x), 1); leaveRun(x.id); save(); render(); };
     if (lastLog(x) || DEFAULT_PLAN.some((p) => p.id === x.id)) off(); else ask(`Delete ${x.name}?`, "Delete", off);
   },
   peek() { const x = S.run.items[S.run.cur]; peeked = peeked === x.id ? null : x.id; render(); },
@@ -418,8 +443,19 @@ function read(el, final) {
     save(); fitNote();
     return;
   }
-  const { f } = el.dataset, v = el.value;
+  const { f, id } = el.dataset, v = el.value;
   if (!f) return;
+  if (id) { // the edit page
+    const x = S.plan.find((p) => p.id === id), same = [x, ...(S.run ? S.run.items : [])].filter((y) => y.id === id);
+    if (!final) return;
+    if (f === "noKg") for (const y of same) y.noKg = el.checked;
+    else if (v.trim()) {
+      x.helps = helps(x); // doesn't depend on the name any more
+      for (const y of [...same, ...S.log.flatMap((w) => w.items).filter((y) => y.id === id)]) y.name = v.trim();
+    }
+    if (f === "name") el.value = x.name;
+    return save();
+  }
   const r = S.run, s = r.items[r.cur].sets[r.set];
   change(f, number(v, s[f], f === "reps"));
   if (final) el.value = s[f];
