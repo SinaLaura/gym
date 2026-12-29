@@ -92,7 +92,16 @@ function nextLabel(r) {
   return n === undefined ? "Finish workout" : n === r.cur ? `Go to set ${openSet(r.items[n]) + 1}` : "Next exercise";
 }
 
+// The row at the top: finished exercises on the left in the order they were done, then the current one, then the open
+// ones in the order of the plan (n).
+function arrange(r) {
+  const x = r.items[r.cur], done = r.items.filter((y) => openSet(y) < 0), open = r.items.filter((y) => openSet(y) >= 0 && y !== x);
+  r.items = [...done, ...(done.includes(x) ? [] : [x]), ...open.sort((a, b) => a.n - b.n || 0)];
+  r.cur = r.items.indexOf(x);
+}
+
 function runScreen() {
+  arrange(S.run);
   const r = S.run, x = r.items[r.cur], s = x.sets[r.set];
   return `<div class="bar"><button class="quiet" data-a="home">Plan</button><button class="quiet" data-a="add" data-to="run">Add exercise</button><button class="quiet" data-a="finish">Finish</button></div>
     <nav class="tabs" aria-label="Exercises">${r.items.map((y, i) => `<button data-a="tab" data-i="${i}" class="${openSet(y) < 0 ? "done" : ""} ${i === r.cur ? "on" : ""}" aria-label="${esc(y.name)}${openSet(y) < 0 ? ", done" : ""}" ${i === r.cur ? 'aria-current="true"' : ""}>${pic(y.pic)}</button>`).join("")}</nav>
@@ -127,6 +136,7 @@ function addTo(x, isNew) { // to the running workout or to the plan
   delete c.felt;
   c.sets = c.sets.map((s) => set(s.reps, s.kg));
   if (toRun()) {
+    c.n = list.length;
     list.push(c); select(list.length - 1); save(); go("#workout", true);
   } else { list.push(c); save(); go(isNew ? "#edit/" + c.id : "#", true); }
 }
@@ -205,7 +215,7 @@ function useLast(p, sets) {
 }
 function finish() {
   const r = S.run;
-  const items = r.items.map((x) => ({ ...x, sets: x.sets.filter((s) => s.done).map((s) => set(s.reps, s.kg)) })).filter((x) => x.sets.length);
+  const items = r.items.map((x) => ({ ...x, n: undefined, sets: x.sets.filter((s) => s.done).map((s) => set(s.reps, s.kg)) })).filter((x) => x.sets.length);
   for (const x of r.items) {
     const p = S.plan.find((p) => p.id === x.id);
     if (!p || !x.sets.some((s) => s.done)) continue;
@@ -281,7 +291,7 @@ const ACTIONS = {
   },
   start() {
     if (!S.run) {
-      const items = copy(S.plan);
+      const items = copy(S.plan).map((x, n) => ({ ...x, n }));
       S.run = { start: Date.now(), cur: 0, set: 0, items };
       save();
     }
