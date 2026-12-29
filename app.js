@@ -214,7 +214,6 @@ function logScreen(w) {
 }
 
 function editScreen(x) {
-  const i = S.plan.indexOf(x);
   return `<div class="bar"><button class="quiet" data-a="home">Plan</button></div>
     <label>Name<input class="field" id="name" data-f="name" value="${esc(x.name)}" autocomplete="off"></label>
     <div class="row soft"><span>Set</span><span>Reps</span><span>${x.noKg ? "" : helps(x) ? "Help (kg)" : "Weight (kg)"}</span><span></span></div>
@@ -224,7 +223,6 @@ function editScreen(x) {
       ${x.sets.length > 1 ? `<button data-a="delset" data-i="${n}" aria-label="Remove set ${n + 1}">×</button>` : ""}</div>`).join("")}
     <button data-a="addset">Add set</button>
     <label class="check"><input type="checkbox" id="noKg" data-f="noKg" ${x.noKg ? "checked" : ""}>No weight</label>
-    <div class="pair"><button data-a="move" data-d="-1" ${i ? "" : "disabled"}>Move up</button><button data-a="move" data-d="1" ${i < S.plan.length - 1 ? "" : "disabled"}>Move down</button></div>
     <button data-a="delex">Delete exercise</button>
     <div class="stick"><button class="go" data-a="home">Done</button></div>`;
 }
@@ -272,6 +270,9 @@ function finish() {
     const sets = x.sets.filter((s) => s.done || !s.extra); // an extra set that wasn't done is gone again
     p.sets = sets.map((s) => ({ ...set(s.reps, s.kg), ...(s.extra && { extra: true }) }));
   }
+  // next time in the order of today; exercises that weren't done come after
+  const today = r.items.filter(begun).map((x) => S.plan.find((p) => p.id === x.id)).filter(Boolean);
+  S.plan = [...today, ...S.plan.filter((p) => !today.includes(p))];
   S.run = null;
   if (items.length) S.log.unshift({ start: r.start, end: Date.now(), items });
   save();
@@ -405,10 +406,6 @@ const ACTIONS = {
   },
   addset() { const x = editing(); x.sets.push(copy(x.sets[x.sets.length - 1])); save(); render(); },
   delset(d) { editing().sets.splice(+d.i, 1); save(); render(); },
-  move(d) {
-    const x = editing(), i = S.plan.indexOf(x);
-    S.plan.splice(i, 1); S.plan.splice(i + +d.d, 0, x); save(); render();
-  },
   delex() { const x = editing(); ask(`Delete ${x.name}?`, "Delete", () => { S.plan.splice(S.plan.indexOf(x), 1); save(); go("#", true); }); },
 };
 
