@@ -35,11 +35,12 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .tabs .pic{height:48px;margin:auto}
 .mid{margin-top:clamp(4px,5vh,52px);display:flex;flex-direction:column;gap:22px}
 .mid h1+p{margin-top:4px;min-height:1.4em}
-.chips{display:flex;gap:8px;overflow-x:auto;flex:none}
-.chips button{flex:1 0 92px;padding:6px 4px;color:var(--soft);border-bottom:3px solid transparent;border-radius:0}
+.chips{display:flex;gap:6px;overflow-x:auto;flex:none}
+.chips button{flex:1 0 86px;padding:6px 0;color:var(--soft);border-bottom:3px solid transparent;border-radius:0}
 .chips .done{color:var(--pink)}
 .chips .heart{display:block;margin:0 auto 2px;visibility:hidden}.chips .done .heart{visibility:visible}
 .chips .on{color:var(--ink);border-color:var(--pink)}
+.chips .plus{flex:0 0 36px;color:var(--pink);font-size:24px;line-height:1;align-self:end}
 .step{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;gap:8px}
 .step button{height:64px;border-radius:50%;background:var(--field);font-size:30px;line-height:1;padding:0}
 .step label{display:flex;align-items:baseline;justify-content:center;gap:8px}

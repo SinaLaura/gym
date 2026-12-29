@@ -98,12 +98,12 @@ function runScreen() {
     <nav class="tabs" aria-label="Exercises">${r.items.map((y, i) => `<button data-a="tab" data-i="${i}" class="${i === r.cur ? "on" : ""}" aria-label="${esc(y.name)}" ${i === r.cur ? 'aria-current="true"' : ""}>${pic(y.pic)}</button>`).join("")}</nav>
     <div class="mid"><div><h1>${esc(x.name)}</h1>
     <p class="soft" id="last">${lastLine(x, r.set)}</p></div>
-    <div class="chips">${x.sets.map((t, i) => `<button data-a="set" data-i="${i}" class="${t.done ? "done" : ""} ${i === r.set ? "on" : ""}" ${i === r.set ? 'aria-current="true"' : ""} aria-label="Set ${i + 1}, ${spoken(x, t)}${t.done ? ", done" : ""}">${HEART}<span>${setText(x, t)}</span></button>`).join("")}</div>
+    <div class="chips">${x.sets.map((t, i) => `<button data-a="set" data-i="${i}" class="${t.done ? "done" : ""} ${i === r.set ? "on" : ""}" ${i === r.set ? 'aria-current="true"' : ""} aria-label="Set ${i + 1}, ${spoken(x, t)}${t.done ? ", done" : ""}">${HEART}<span>${setText(x, t)}</span></button>`).join("")}<button class="plus" data-a="moreset" aria-label="Add a set">+</button></div>
     ${stepper("reps", s.reps, "×", "reps")}
     ${x.noKg ? "" : stepper("kg", s.kg, KG, "weight")}
     <div class="rate" role="group" aria-label="How it feels">${Object.keys(FELT).map((k) => `<button data-a="felt" data-v="${k}" aria-label="${FELT[k]}" aria-pressed="${x.felt === k}">${face(k)}</button>`).join("")}</div>
     </div>
-    <div class="end stick">${s.done ? '<button class="undo" data-a="undo">Undo this set</button>' : ""}<button class="go" data-a="${s.done ? "next" : "done"}">${s.done ? nextLabel(r) : `Set ${r.set + 1} done`}</button></div>`;
+    <div class="end stick">${s.done ? '<button class="undo" data-a="undo">Undo this set</button>' : s.extra ? '<button class="undo" data-a="lessset">Remove this set</button>' : ""}<button class="go" data-a="${s.done ? "next" : "done"}">${s.done ? nextLabel(r) : `Set ${r.set + 1} done`}</button></div>`;
 }
 
 // Every exercise the app knows: the plan, everything ever logged (newest first) and the original four.
@@ -294,6 +294,18 @@ const ACTIONS = {
     const r = S.run, x = r.items[r.cur];
     x.sets[r.set].done = true;
     if (openSet(x) >= 0) select(r.cur);
+    save(); render();
+  },
+  moreset() { // one more set, only for this workout
+    const r = S.run, x = r.items[r.cur], last = x.sets[x.sets.length - 1];
+    x.sets.push({ ...set(last.reps, last.kg), was: last.kg, extra: true });
+    if (x.sets[r.set].done) r.set = openSet(x);
+    save(); render();
+  },
+  lessset() {
+    const r = S.run, x = r.items[r.cur];
+    x.sets.splice(r.set, 1);
+    r.set = openSet(x) < 0 ? x.sets.length - 1 : openSet(x);
     save(); render();
   },
   next() {
