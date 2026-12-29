@@ -107,7 +107,7 @@ function runScreen() {
     <nav class="tabs" aria-label="Exercises">${r.items.map((y, i) => `<button data-a="tab" data-i="${i}" class="${openSet(y) < 0 ? "done" : begun(y) ? "begun" : ""} ${i === r.cur ? "on" : ""}" aria-label="${esc(y.name)}${openSet(y) < 0 ? ", done" : begun(y) ? ", started" : ""}" ${i === r.cur ? 'aria-current="true"' : ""}>${pic(y.pic)}</button>`).join("")}</nav>
     <div class="mid"><div><h1>${esc(x.name)}</h1>
     <div class="lastrow"><p class="soft" id="last">${lastLine(x, r.set)}</p>${lastLog(x) ? `<button data-a="peek" aria-expanded="${peeked === x.id}">History</button>` : ""}</div>
-    ${peeked === x.id ? `<div class="peek">${pastRows(x.id, false)}</div>` : ""}
+    ${peeked === x.id ? `<div class="peek">${pastRows(x.id, "usesets")}</div>` : ""}
     <textarea id="note" data-f="note" rows="1" maxlength="300" placeholder="Note" aria-label="Note for ${esc(x.name)}">${esc(x.note || "")}</textarea></div>
     <div class="chips">${x.sets.map((t, i) => `<button data-a="set" data-i="${i}" class="${t.done ? "done" : ""} ${i === r.set ? "on" : ""}" ${i === r.set ? 'aria-current="true"' : ""} aria-label="Set ${i + 1}, ${spoken(x, t)}${t.done ? ", done" : ""}">${HEART}<span>${setText(x, t)}</span></button>`).join("")}<button class="plus" data-a="moreset" aria-label="Add a set">+</button></div>
     ${stepper("reps", s.reps, "×", "reps")}
@@ -191,16 +191,16 @@ const unfolded = new Set();
 const logKey = (w) => String(w.id || w.start);
 const daysOf = (id) => S.log.flatMap((w) => w.items.filter((y) => y.id === id).map((y) => ({ w, y })));
 let peeked = null; // the exercise whose history is open during the workout
-function pastRows(id, link) { // link: a day opens the whole workout
-  const rows = daysOf(id), all = unfolded.has(id), tag = link ? "button" : "div";
-  return (all ? rows : rows.slice(0, RECENT)).map(({ w, y }) => `<${tag} class="past" ${link ? `data-a="openlog" data-k="${esc(logKey(w))}"` : ""}><span class="soft">${shortDay(w.start)}</span><span>${allSets(y)}</span><span>${y.felt ? face(y.felt) : ""}</span></${tag}>`).join("") +
+function pastRows(id, act) { // act: what a tap on a day does
+  const rows = daysOf(id), all = unfolded.has(id);
+  return (all ? rows : rows.slice(0, RECENT)).map(({ w, y }) => `<button class="past" data-a="${act}" data-k="${esc(logKey(w))}"><span class="soft">${shortDay(w.start)}</span><span>${allSets(y)}</span><span>${y.felt ? face(y.felt) : ""}</span></button>`).join("") +
     (rows.length > RECENT && !all ? `<button data-a="unfold" data-id="${esc(id)}">Show all ${rows.length}</button>` : "");
 }
 function historyScreen() {
   const list = known().filter((x) => daysOf(x.id).length);
   return `<div class="bar"><button data-a="home">Plan</button></div><h1>History</h1>` +
     (list.map((x) => `<section class="log"><div class="bar"><h2>${esc(x.name)}</h2>${pic(x.pic)}</div>
-      ${pastRows(x.id, true)}</section>`).join("") || `<p class="soft">Finished workouts show up here.</p>`);
+      ${pastRows(x.id, "openlog")}</section>`).join("") || `<p class="soft">Finished workouts show up here.</p>`);
 }
 const openLog = () => S.log.find((w) => location.hash === "#log/" + logKey(w));
 function logScreen(w) {
@@ -343,6 +343,14 @@ const ACTIONS = {
     go("#workout");
   },
   peek() { const x = S.run.items[S.run.cur]; peeked = peeked === x.id ? null : x.id; render(); },
+  usesets(d) { // the sets of an earlier day become the draft; sets already done today stay
+    const r = S.run, x = r.items[r.cur], day = daysOf(x.id).find(({ w }) => logKey(w) === d.k).y.sets, now = x.sets;
+    x.sets = Array.from({ length: Math.max(day.length, now.length) }, (_, i) => now[i] && now[i].done ? now[i]
+      : day[i] && { ...set(day[i].reps, day[i].kg), ...((!now[i] || now[i].extra) && { extra: true }) }).filter(Boolean);
+    peeked = null;
+    if (openSet(x) < 0) { r.set = x.sets.length - 1; arrange(r); } else r.set = openSet(x);
+    save(); render();
+  },
   tab(d) { peeked = null; select(+d.i); save(); render(); },
   set(d) { S.run.set = +d.i; save(); render(); },
   step(d) {
