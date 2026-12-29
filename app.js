@@ -174,7 +174,7 @@ function comparison(w) {
     ...last.items.filter((y) => !find(w, y)).map((y) => [null, y, "Not done this time"])];
   const each = w.items.map((x) => { const o = older.find((o) => find(o, x)); return o ? [x, find(o, x), shortDay(o.start)] : [x]; });
   return versus(`Compared to the visit before, ${shortDay(last.start)}`, visit) +
-    (each.some(([, y]) => y) ? versus("Compared to the time before, per exercise", each) : "");
+    (each.some(([, y]) => y) ? versus("Each exercise compared to the last time you did it", each) : "");
 }
 
 function doneScreen() {
