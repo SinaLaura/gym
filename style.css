@@ -1,7 +1,7 @@
 /* Minimal: black, one pink, the fonts of the Go Girls* website. No panels, shadows or decoration. */
 @font-face{font-family:Fredoka;src:url(fonts/fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
 @font-face{font-family:Nunito;src:url(fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
-:root{color-scheme:dark;--bg:#000;--field:#1f181c;--line:#2e2529;--pink:#ff9dbb;--ink:#fbf2f1;--soft:#ab9ba3}
+:root{color-scheme:dark;--bg:#000;--field:#1f181c;--line:#2e2529;--pink:#ff9dbb;--deep:#c44a76;--ink:#fbf2f1;--soft:#ab9ba3}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:600 17px/1.4 Nunito,system-ui,sans-serif;overscroll-behavior-y:contain;-webkit-tap-highlight-color:transparent}
@@ -29,12 +29,14 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .ex{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--ink);padding:14px 0;border-radius:0;border-bottom:1px solid var(--line)}
 .ex>div{flex:1}.ex .pic{width:84px;flex:none}
 /* workout */
-.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(68px,1fr);gap:4px;overflow-x:auto;flex:none}
-.tabs button{padding:6px;border-radius:0;border-bottom:3px solid transparent}
-.tabs .pic{opacity:.4}
-.tabs .on{border-color:var(--pink)}.tabs .on .pic,.tabs .done .pic{opacity:1}
-.tabs .done .b{stroke:var(--pink)}.tabs .done .h{fill:var(--pink)}
-.tabs .pic{height:48px;margin:auto}
+/* current: circled; started but not finished: broken circle, greyed out; finished: darker pink */
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(74px,1fr);overflow-x:auto;flex:none}
+.tabs button{justify-self:center;width:70px;height:70px;padding:0;border:2.5px solid transparent;border-radius:50%}
+.tabs .pic{height:38px;margin:auto;opacity:.4}
+.tabs .begun{border:2.5px dashed #6d5f65}
+.tabs .on{border:2.5px solid var(--pink)}
+.tabs .on .pic,.tabs .done .pic{opacity:1}
+.tabs .done :is(.m,.b){stroke:var(--deep)}.tabs .done .h{fill:var(--deep)}
 .mid{margin-top:clamp(4px,5vh,52px);display:flex;flex-direction:column;gap:22px}
 .mid h1+p{margin-top:4px;min-height:1.4em}
 .chips{display:flex;gap:6px;overflow-x:auto;flex:none}
