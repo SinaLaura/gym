@@ -1,4 +1,4 @@
-# Gym
+# Ankaboot
 
 A phone app for my gym workout: my exercises, one set at a time, a rating of how hard each
 exercise felt, and a history of past workouts.

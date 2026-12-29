@@ -1,6 +1,6 @@
 {
-  "name": "Gym",
-  "short_name": "Gym",
+  "name": "Ankaboot",
+  "short_name": "Ankaboot",
   "description": "Sets and weights for the gym.",
   "start_url": "./",
   "scope": "./",

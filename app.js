@@ -59,11 +59,11 @@ const go = (h, replace) => { if (replace) location.replace(h); else location.has
 const active = () => S.plan.filter((x) => !x.muted); // muted ones stand at the end of the list
 const going = () => !!S.run && S.run.items.some(begun); // a workout counts as running once a set is done
 function planScreen() {
-  return `<div class="bar"><h1>Gym</h1><button data-a="history">History</button></div>
+  return `<div class="bar"><h1>Ankaboot</h1><button data-a="history">History</button></div>
     <div>${S.plan.map((x) => `<div class="ex ${x.muted ? "muted" : ""}"><div><h2>${esc(x.name)}</h2>
       <p class="soft">${allSets(x)}${lastFelt(x) && ` ${lastFelt(x)}`}</p></div>${pic(x.pic)}</div>`).join("")}</div>
     <div><button class="line" data-a="add" data-to="list">Add exercise</button>${S.plan.length ? '<button class="line" data-a="edit">Edit exercises</button>' : ""}</div>
-    <div class="stick"><button class="go" data-a="start" ${active().length || S.run ? "" : "disabled"}>${going() ? "Continue workout" : "Start workout"}</button></div>
+    <div class="stick"><button class="go" data-a="start" ${active().length || S.run ? "" : "disabled"}>${going() ? "Continue workout" : "Anka-booty calling"}</button></div>
     <p class="soft" style="text-align:center">${esc(window.GYM_VERSION || "")}</p>`;
 }
 function editScreen() { // the same list, with the name and the note to write in and two actions
