@@ -1,5 +1,5 @@
 "use strict";
-// Gym: plan, workout, history. Everything is stored on the phone (localStorage), nothing is sent.
+// Gym: exercises, workout, history. Everything is stored on the phone (localStorage), nothing is sent.
 
 const PICS = {
   chest: '<path class="m" d="M28 24l6 38h26M46 62v22M18 84h84M92 84V16H78v10M78 28v20"/><circle class="h" cx="46" cy="16" r="9"/><path class="b" d="M44 34l2 22h22l2 22M45 36l14 8 18-7"/>',
@@ -58,9 +58,9 @@ const go = (h, replace) => { if (replace) location.replace(h); else location.has
 // --- screens ---
 function planScreen() {
   return `<div class="bar"><h1>Gym</h1><button data-a="history">History</button></div>
-    <div>${S.plan.map((x) => `<button class="ex" data-a="edit" data-id="${esc(x.id)}"><div><h2>${esc(x.name)}</h2>
+    <div>${S.plan.map((x) => `<button class="ex" data-a="open" data-id="${esc(x.id)}"><div><h2>${esc(x.name)}</h2>
       <p class="soft">${allSets(x)}${lastFelt(x) && ` ${lastFelt(x)}`}</p></div>${pic(x.pic)}</button>`).join("")}</div>
-    <button data-a="add" data-to="plan">Add exercise</button>
+    <button data-a="add" data-to="list">Add exercise</button>
     <div class="stick"><button class="go" data-a="start" ${S.plan.length || S.run ? "" : "disabled"}>${S.run ? "Continue workout" : "Start workout"}</button></div>
     <p class="soft" style="text-align:center">${esc(window.GYM_VERSION || "")}</p>`;
 }
@@ -103,7 +103,7 @@ function arrange(r) {
 
 function runScreen() {
   const r = S.run, x = r.items[r.cur], s = x.sets[r.set];
-  return `<div class="bar"><button class="quiet" data-a="home">Plan</button><button class="quiet" data-a="add" data-to="run">Add exercise</button><button class="quiet" data-a="finish">Finish</button></div>
+  return `<div class="bar"><button class="quiet" data-a="home">Back</button><button class="quiet" data-a="add" data-to="run">Add exercise</button><button class="quiet" data-a="finish">Finish</button></div>
     <nav class="tabs" aria-label="Exercises">${r.items.map((y, i) => `<button data-a="tab" data-i="${i}" class="${openSet(y) < 0 ? "done" : begun(y) ? "begun" : ""} ${i === r.cur ? "on" : ""}" aria-label="${esc(y.name)}${openSet(y) < 0 ? ", done" : begun(y) ? ", started" : ""}" ${i === r.cur ? 'aria-current="true"' : ""}>${pic(y.pic)}</button>`).join("")}</nav>
     <div class="mid"><div><h1>${esc(x.name)}</h1>
     <div class="lastrow"><p class="soft" id="last">${lastLine(x, r.set)}</p>${lastLog(x) ? `<button data-a="peek" aria-expanded="${peeked === x.id}">History</button>` : ""}</div>
@@ -131,16 +131,19 @@ function addScreen() {
     <div class="new"><input class="field" id="newname" placeholder="New exercise" aria-label="New exercise" autocomplete="off"><button data-a="create">Add</button></div>
     <label class="check"><input type="checkbox" id="newnokg">No weight</label>
     <label class="check"><input type="checkbox" id="newhelps">The weight helps me</label>
-    <div>${list.map((x) => `<button class="ex" data-a="pick" data-id="${esc(x.id)}" ${there(x) ? "disabled" : ""}><div><h2>${esc(x.name)}</h2>
-      <p class="soft">${there(x) ? `Already in this ${toRun() ? "workout" : "plan"}` : allSets(x)}</p></div>${pic(x.pic)}</button>`).join("")}</div>`;
+    <div>${list.map((x) => (there(x) && !toRun()
+      ? `<div class="ex"><div><h2>${esc(x.name)}</h2><button class="drop" data-a="drop" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">Remove</button></div>${pic(x.pic)}</div>`
+      : `<button class="ex" data-a="pick" data-id="${esc(x.id)}" ${there(x) ? "disabled" : ""}><div><h2>${esc(x.name)}</h2>
+      <p class="soft">${there(x) ? "Already in this workout" : allSets(x)}</p></div>${pic(x.pic)}</button>`)).join("")}</div>`;
 }
-function addTo(x, isNew) { // to the running workout or to the plan
-  const list = target(), c = copy(x);
+function addTo(x) { // to the list, and to the workout if one is running
+  const c = copy(x);
   delete c.felt;
   c.sets = c.sets.map((s) => set(s.reps, s.kg));
-  if (toRun()) {
-    list.push(c); select(list.length - 1); save(); go("#workout", true);
-  } else { list.push(c); save(); go(isNew ? "#edit/" + c.id : "#", true); }
+  const inRun = toRun();
+  for (const list of [S.plan, S.run && S.run.items]) if (list && !list.some((y) => y.id === c.id)) list.push(copy(c));
+  if (inRun) select(S.run.items.findIndex((y) => y.id === c.id));
+  save(); go(inRun ? "#workout" : "#", true);
 }
 
 const logItems = (w) => `<dl>${w.items.map((x) => `<dt>${esc(x.name)}</dt><dd>${allSets(x)}${x.felt ? ` ${face(x.felt)}` : ""}${x.note ? `<p class="note">${esc(x.note)}</p>` : ""}</dd>`).join("")}</dl>`;
@@ -187,7 +190,7 @@ function comparison(w) {
 function doneScreen() {
   const w = S.log[0];
   return `<h1>Workout done ${HEART}</h1><p class="soft">${mins(w)}, ${plural(w.items.reduce((n, x) => n + x.sets.length, 0), "set")}</p>
-    ${comparison(w) || `<div class="log">${logItems(w)}</div>`}<div class="end"><button class="go" data-a="home">Back to plan</button></div>`;
+    ${comparison(w) || `<div class="log">${logItems(w)}</div>`}<div class="end"><button class="go" data-a="home">Done</button></div>`;
 }
 
 // History by exercise, so the days stand right below each other. A day opens the whole workout.
@@ -203,7 +206,7 @@ function pastRows(id, act) { // act: what a tap on a day does
 }
 function historyScreen() {
   const list = known().filter((x) => daysOf(x.id).length);
-  return `<div class="bar"><button data-a="home">Plan</button></div><h1>History</h1>` +
+  return `<div class="bar"><button data-a="home">Back</button></div><h1>History</h1>` +
     (list.map((x) => `<section class="log"><div class="bar"><h2>${esc(x.name)}</h2>${pic(x.pic)}</div>
       ${pastRows(x.id, "openlog")}</section>`).join("") || `<p class="soft">Finished workouts show up here.</p>`);
 }
@@ -213,25 +216,10 @@ function logScreen(w) {
     <h1>${day(w.start)}</h1>${w.end ? `<p class="soft">${mins(w)}</p>` : ""}${logItems(w)}${comparison(w)}`;
 }
 
-function editScreen(x) {
-  return `<div class="bar"><button class="quiet" data-a="home">Plan</button></div>
-    <label>Name<input class="field" id="name" data-f="name" value="${esc(x.name)}" autocomplete="off"></label>
-    <div class="row soft"><span>Set</span><span>Reps</span><span>${x.noKg ? "" : helps(x) ? "Help (kg)" : "Weight (kg)"}</span><span></span></div>
-    ${x.sets.map((s, n) => `<div class="row"><b>${n + 1}</b>
-      <input class="field" data-f="sreps" data-i="${n}" id="r${n}" inputmode="numeric" value="${s.reps}" aria-label="Reps, set ${n + 1}">
-      ${x.noKg ? "<span></span>" : `<input class="field" data-f="skg" data-i="${n}" id="k${n}" inputmode="decimal" value="${s.kg}" aria-label="Weight, set ${n + 1}">`}
-      ${x.sets.length > 1 ? `<button data-a="delset" data-i="${n}" aria-label="Remove set ${n + 1}">×</button>` : ""}</div>`).join("")}
-    <button data-a="addset">Add set</button>
-    <label class="check"><input type="checkbox" id="noKg" data-f="noKg" ${x.noKg ? "checked" : ""}>No weight</label>
-    <button data-a="delex">Delete exercise</button>
-    <div class="stick"><button class="go" data-a="home">Done</button></div>`;
-}
-
-const editing = () => S.plan.find((x) => location.hash === "#edit/" + x.id);
 let shown = null;
 function render() {
-  const h = location.hash, x = editing();
-  $("app").innerHTML = x ? editScreen(x) : h === "#workout" && S.run ? runScreen() : h === "#done" && S.log[0] ? doneScreen() : h.startsWith("#add/") ? addScreen() : openLog() ? logScreen(openLog()) : h === "#history" ? historyScreen() : planScreen();
+  const h = location.hash;
+  $("app").innerHTML = h === "#workout" && S.run ? runScreen() : h === "#done" && S.log[0] ? doneScreen() : h.startsWith("#add/") ? addScreen() : openLog() ? logScreen(openLog()) : h === "#history" ? historyScreen() : planScreen();
   fitNote();
   if (shown !== h) { scrollTo(0, 0); shown = h; }
   $("app").querySelectorAll(".on").forEach((e) => { e.parentNode.scrollLeft = e.offsetLeft - e.parentNode.offsetLeft - 60; });
@@ -328,7 +316,6 @@ function importLink() {
 const ACTIONS = {
   home: () => go("#"),
   history: () => go("#history"),
-  edit: (d) => go("#edit/" + d.id),
   add: (d) => go("#add/" + d.to),
   back: () => go(toRun() ? "#workout" : "#", true),
   pick: (d) => addTo(known().find((x) => x.id === d.id)),
@@ -336,17 +323,22 @@ const ACTIONS = {
     const name = $("newname").value.trim(), same = (x) => x.name.toLowerCase() === name.toLowerCase();
     if (!name) return $("newname").focus();
     const old = known().find(same); // the same name again is the same exercise, so its history stays together
-    if (!old) return addTo({ id: "x" + Date.now(), pic: "other", name, noKg: $("newnokg").checked, ...($("newhelps").checked && { helps: true }), sets: [set(10, 20), set(10, 20), set(10, 20)] }, true);
-    if (!target().some((x) => x.id === old.id)) return addTo(old);
-    if (toRun()) { select(S.run.items.findIndex((x) => x.id === old.id)); save(); go("#workout", true); } else go("#edit/" + old.id, true);
+    if (!old) return addTo({ id: "x" + Date.now(), pic: "other", name, noKg: $("newnokg").checked, ...($("newhelps").checked && { helps: true }), sets: [set(10, 20), set(10, 20), set(10, 20)] });
+    addTo(old);
   },
   start() {
-    if (!S.run) {
-      const items = copy(S.plan);
-      S.run = { start: Date.now(), cur: 0, set: 0, items };
-      save();
-    }
-    go("#workout");
+    if (!S.run) S.run = { start: Date.now(), cur: 0, set: 0, items: copy(S.plan) };
+    save(); go("#workout");
+  },
+  open(d) { // a tap on an exercise goes straight to it
+    if (!S.run) S.run = { start: Date.now(), cur: 0, set: 0, items: copy(S.plan) };
+    if (!S.run.items.some((x) => x.id === d.id)) S.run.items.push(copy(S.plan.find((x) => x.id === d.id)));
+    select(S.run.items.findIndex((x) => x.id === d.id));
+    save(); go("#workout");
+  },
+  drop(d) { // off the list; the history stays, and it can be added again
+    const x = S.plan.find((p) => p.id === d.id), off = () => { S.plan.splice(S.plan.indexOf(x), 1); save(); render(); };
+    if (lastLog(x) || DEFAULT_PLAN.some((p) => p.id === x.id)) off(); else ask(`Delete ${x.name}?`, "Delete", off);
   },
   peek() { const x = S.run.items[S.run.cur]; peeked = peeked === x.id ? null : x.id; render(); },
   usesets(d) { // the sets of an earlier day become the draft; sets already done today stay
@@ -404,9 +396,6 @@ const ACTIONS = {
     const w = openLog();
     ask(w.start ? `Delete the workout of ${day(w.start)}?` : "Delete this workout from your notes?", "Delete", () => { S.log.splice(S.log.indexOf(w), 1); save(); go("#history", true); });
   },
-  addset() { const x = editing(); x.sets.push(copy(x.sets[x.sets.length - 1])); save(); render(); },
-  delset(d) { editing().sets.splice(+d.i, 1); save(); render(); },
-  delex() { const x = editing(); ask(`Delete ${x.name}?`, "Delete", () => { S.plan.splice(S.plan.indexOf(x), 1); save(); go("#", true); }); },
 };
 
 document.addEventListener("click", (e) => {
@@ -429,19 +418,13 @@ function read(el, final) {
     save(); fitNote();
     return;
   }
-  const { f, i } = el.dataset, x = editing(), v = el.value;
+  const { f } = el.dataset, v = el.value;
   if (!f) return;
-  if (f === "reps" || f === "kg") {
-    const r = S.run, s = r.items[r.cur].sets[r.set];
-    change(f, number(v, s[f], f === "reps"));
-    if (final) el.value = s[f];
-    r.items[r.cur].sets.forEach((t, n) => { document.querySelectorAll(".chips button span")[n].innerHTML = setText(r.items[r.cur], t); });
-    $("last").innerHTML = lastLine(r.items[r.cur], r.set);
-  } else if (!x) return;
-  else if (f === "name") { x.name = v.trim() || x.name; if (final) el.value = x.name; }
-  else if (f === "sreps") { x.sets[i].reps = number(v, x.sets[i].reps, true); if (final) el.value = x.sets[i].reps; }
-  else if (f === "skg") { x.sets[i].kg = number(v, x.sets[i].kg); if (final) el.value = x.sets[i].kg; }
-  else if (final) { x[f] = el.checked; save(); return render(); }
+  const r = S.run, s = r.items[r.cur].sets[r.set];
+  change(f, number(v, s[f], f === "reps"));
+  if (final) el.value = s[f];
+  r.items[r.cur].sets.forEach((t, n) => { document.querySelectorAll(".chips button span")[n].innerHTML = setText(r.items[r.cur], t); });
+  $("last").innerHTML = lastLine(r.items[r.cur], r.set);
   save();
 }
 document.addEventListener("input", (e) => read(e.target, false));

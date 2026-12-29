@@ -1,6 +1,6 @@
 # Gym
 
-A phone app for my gym workout: the plan, one set at a time, a rating of how hard each
+A phone app for my gym workout: my exercises, one set at a time, a rating of how hard each
 exercise felt, and a history of past workouts.
 
 Plain HTML, CSS and JavaScript, no build step. Try it locally with `python3 -m http.server`.
