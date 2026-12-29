@@ -143,10 +143,38 @@ function addTo(x, isNew) { // to the running workout or to the plan
 
 const logItems = (w) => `<dl>${w.items.map((x) => `<dt>${esc(x.name)}</dt><dd>${allSets(x)}${x.felt ? ` ${face(x.felt)}` : ""}</dd>`).join("")}</dl>`;
 
+// --- comparison with last time ---
+// kg = weight moved: reps × weight, added up. On assisted machines the weight helps, so it isn't weight moved:
+// it stays out of the totals, and the average help per rep is compared instead.
+const helps = (x) => x.id === "pullup" || /assist/i.test(x.name);
+const reps = (x) => x.sets.reduce((n, s) => n + s.reps, 0);
+const lifted = (x) => x.sets.reduce((n, s) => n + s.reps * s.kg, 0);
+const moved = (x) => (x.noKg || helps(x) ? 0 : lifted(x));
+const total = (items) => ({ reps: items.reduce((n, x) => n + reps(x), 0), kg: items.reduce((n, x) => n + moved(x), 0) });
+const diff = (n) => { const v = Math.round(n * 2) / 2; return (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toLocaleString("en-GB"); };
+const cells = (d) => `<b>${diff(d.reps)} reps</b><b>${d.kg === null ? "" : `${diff(d.kg)} kg${d.help ? " help" : ""}`}</b>`;
+
+function comparison(w) {
+  const older = S.log.slice(S.log.indexOf(w) + 1), last = older[0];
+  if (!last) return "";
+  const now = total(w.items), then = total(last.items), sum = { reps: 0, kg: 0 };
+  const rows = w.items.map((x) => {
+    const before = older.find((o) => o.items.some((y) => y.id === x.id));
+    if (!before) return `<div><span>${esc(x.name)}</span><b class="wide">First time</b></div>`;
+    const y = before.items.find((y) => y.id === x.id), d = { reps: reps(x) - reps(y), kg: x.noKg ? null : moved(x) - moved(y) };
+    sum.reps += d.reps; sum.kg += d.kg || 0;
+    if (helps(x)) { d.help = true; d.kg = lifted(x) / (reps(x) || 1) - lifted(y) / (reps(y) || 1); }
+    return `<div><span>${esc(x.name)}<small>${shortDay(before.start)}</small></span>${cells(d)}</div>`;
+  });
+  return `<section><p class="soft">Compared to your last visit, ${shortDay(last.start)}</p>
+      <p class="sum"><span>${diff(now.reps - then.reps)}<small>reps</small></span><span>${diff(now.kg - then.kg)}<small>kg</small></span></p></section>
+    <section class="cmp"><p class="soft">Compared to the last time you did each exercise</p>${rows.join("")}<div class="tot"><span>Total</span>${cells(sum)}</div></section>`;
+}
+
 function doneScreen() {
   const w = S.log[0];
   return `<h1>Workout done ${HEART}</h1><p class="soft">${mins(w)}, ${plural(w.items.reduce((n, x) => n + x.sets.length, 0), "set")}</p>
-    <div class="log">${logItems(w)}</div><div class="end"><button class="go" data-a="home">Back to plan</button></div>`;
+    ${comparison(w) || `<div class="log">${logItems(w)}</div>`}<div class="end"><button class="go" data-a="home">Back to plan</button></div>`;
 }
 
 // History by exercise, so the days stand right below each other. A day opens the whole workout.

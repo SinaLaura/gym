@@ -54,6 +54,14 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .rate button{color:var(--soft);min-height:60px;padding:0}.rate [aria-pressed=true]{color:var(--deep)}
 .rate .face{width:42px;height:42px;color:inherit;margin:0}
 .undo{display:block;margin:0 auto 4px}
+/* comparison after a workout */
+.sum{display:flex;gap:32px;font:500 40px/1.2 Fredoka,Nunito,sans-serif}
+.sum small{font-size:18px;color:var(--deep);margin-left:6px}
+.cmp{margin-top:12px}
+.cmp div{display:grid;grid-template-columns:minmax(0,1fr) 84px 96px;gap:6px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}
+.cmp small{display:block;color:var(--soft);font-size:14px}
+.cmp b{text-align:right;white-space:nowrap;font-size:16px}.cmp .wide{grid-column:2/4;color:var(--soft)}
+.cmp .tot{border:0}.tot span,.tot b{color:var(--deep)}
 /* edit */
 .field{display:block;width:100%;min-height:50px;background:var(--field);border:0;border-radius:14px;padding:8px 14px;font-size:18px}
 .field::placeholder{color:var(--soft)}
