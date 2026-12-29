@@ -43,7 +43,9 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 #note::placeholder{color:var(--soft);opacity:.7}
 #note:focus{outline:0;border-color:var(--line)}
 .note{font-size:16px;color:var(--ink)}
-.mid h1+p{margin-top:4px;min-height:1.4em}
+.lastrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:4px;min-height:1.4em}
+.lastrow button{flex:none;margin:-10px 0;padding:10px 0 10px 12px}
+.peek{margin:6px 0;padding:2px 0;border:solid var(--line);border-width:1px 0}
 .chips{display:flex;gap:6px;overflow-x:auto;flex:none}
 .chips button{flex:1 0 86px;padding:6px 0;color:var(--soft);border-bottom:3px solid transparent;border-radius:0}
 .chips .done{color:var(--deep)}

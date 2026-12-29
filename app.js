@@ -106,7 +106,8 @@ function runScreen() {
   return `<div class="bar"><button class="quiet" data-a="home">Plan</button><button class="quiet" data-a="add" data-to="run">Add exercise</button><button class="quiet" data-a="finish">Finish</button></div>
     <nav class="tabs" aria-label="Exercises">${r.items.map((y, i) => `<button data-a="tab" data-i="${i}" class="${openSet(y) < 0 ? "done" : begun(y) ? "begun" : ""} ${i === r.cur ? "on" : ""}" aria-label="${esc(y.name)}${openSet(y) < 0 ? ", done" : begun(y) ? ", started" : ""}" ${i === r.cur ? 'aria-current="true"' : ""}>${pic(y.pic)}</button>`).join("")}</nav>
     <div class="mid"><div><h1>${esc(x.name)}</h1>
-    <p class="soft" id="last">${lastLine(x, r.set)}</p>
+    <div class="lastrow"><p class="soft" id="last">${lastLine(x, r.set)}</p>${lastLog(x) ? `<button data-a="peek" aria-expanded="${peeked === x.id}">History</button>` : ""}</div>
+    ${peeked === x.id ? `<div class="peek">${pastRows(x.id, false)}</div>` : ""}
     <textarea id="note" data-f="note" rows="1" maxlength="300" placeholder="Note" aria-label="Note for ${esc(x.name)}">${esc(x.note || "")}</textarea></div>
     <div class="chips">${x.sets.map((t, i) => `<button data-a="set" data-i="${i}" class="${t.done ? "done" : ""} ${i === r.set ? "on" : ""}" ${i === r.set ? 'aria-current="true"' : ""} aria-label="Set ${i + 1}, ${spoken(x, t)}${t.done ? ", done" : ""}">${HEART}<span>${setText(x, t)}</span></button>`).join("")}<button class="plus" data-a="moreset" aria-label="Add a set">+</button></div>
     ${stepper("reps", s.reps, "×", "reps")}
@@ -188,12 +189,18 @@ function doneScreen() {
 const RECENT = 5;
 const unfolded = new Set();
 const logKey = (w) => String(w.id || w.start);
+const daysOf = (id) => S.log.flatMap((w) => w.items.filter((y) => y.id === id).map((y) => ({ w, y })));
+let peeked = null; // the exercise whose history is open during the workout
+function pastRows(id, link) { // link: a day opens the whole workout
+  const rows = daysOf(id), all = unfolded.has(id), tag = link ? "button" : "div";
+  return (all ? rows : rows.slice(0, RECENT)).map(({ w, y }) => `<${tag} class="past" ${link ? `data-a="openlog" data-k="${esc(logKey(w))}"` : ""}><span class="soft">${shortDay(w.start)}</span><span>${allSets(y)}</span><span>${y.felt ? face(y.felt) : ""}</span></${tag}>`).join("") +
+    (rows.length > RECENT && !all ? `<button data-a="unfold" data-id="${esc(id)}">Show all ${rows.length}</button>` : "");
+}
 function historyScreen() {
-  const list = known().map((x) => ({ x, rows: S.log.flatMap((w) => w.items.filter((y) => y.id === x.id).map((y) => ({ w, y }))) })).filter((e) => e.rows.length);
+  const list = known().filter((x) => daysOf(x.id).length);
   return `<div class="bar"><button data-a="home">Plan</button></div><h1>History</h1>` +
-    (list.map(({ x, rows }) => `<section class="log"><div class="bar"><h2>${esc(x.name)}</h2>${pic(x.pic)}</div>
-      ${(unfolded.has(x.id) ? rows : rows.slice(0, RECENT)).map(({ w, y }) => `<button class="past" data-a="openlog" data-k="${esc(logKey(w))}"><span class="soft">${shortDay(w.start)}</span><span>${allSets(y)}</span><span>${y.felt ? face(y.felt) : ""}</span></button>`).join("")}
-      ${rows.length > RECENT && !unfolded.has(x.id) ? `<button data-a="unfold" data-id="${esc(x.id)}">Show all ${rows.length}</button>` : ""}</section>`).join("") || `<p class="soft">Finished workouts show up here.</p>`);
+    (list.map((x) => `<section class="log"><div class="bar"><h2>${esc(x.name)}</h2>${pic(x.pic)}</div>
+      ${pastRows(x.id, true)}</section>`).join("") || `<p class="soft">Finished workouts show up here.</p>`);
 }
 const openLog = () => S.log.find((w) => location.hash === "#log/" + logKey(w));
 function logScreen(w) {
@@ -335,7 +342,8 @@ const ACTIONS = {
     }
     go("#workout");
   },
-  tab(d) { select(+d.i); save(); render(); },
+  peek() { const x = S.run.items[S.run.cur]; peeked = peeked === x.id ? null : x.id; render(); },
+  tab(d) { peeked = null; select(+d.i); save(); render(); },
   set(d) { S.run.set = +d.i; save(); render(); },
   step(d) {
     const r = S.run, s = r.items[r.cur].sets[r.set], by = d.f === "kg" ? 2.5 : 1;
