@@ -1,4 +1,4 @@
-/* Minimal: black, one pink, the fonts of the Go Girls* website. No panels, shadows or decoration. */
+/* Minimal: black, pink (--deep; the bright --pink only marks the current exercise and set), the fonts of the Go Girls* website. No panels, shadows or decoration. */
 @font-face{font-family:Fredoka;src:url(fonts/fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
 @font-face{font-family:Nunito;src:url(fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
 :root{color-scheme:dark;--bg:#000;--field:#1f181c;--line:#2e2529;--pink:#ff9dbb;--deep:#c44a76;--ink:#fbf2f1;--soft:#ab9ba3}
@@ -10,21 +10,21 @@ h1,h2,.num{font-family:Fredoka,Nunito,sans-serif;font-weight:500;line-height:1.1
 h1{font-size:32px}h2{font-size:21px}p{margin:0}
 .soft{color:var(--soft);font-size:15px}
 button,input{font:inherit;color:inherit}
-button{min-height:48px;border:0;border-radius:24px;background:none;color:var(--pink);padding:8px 4px;cursor:pointer;touch-action:manipulation}
+button{min-height:48px;border:0;border-radius:24px;background:none;color:var(--deep);padding:8px 4px;cursor:pointer;touch-action:manipulation}
 button:active{opacity:.7}button:disabled{opacity:.4}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.go{background:var(--pink);color:#000;font:500 21px Fredoka,Nunito,sans-serif;min-height:62px;border-radius:31px;width:100%}
+.go{background:var(--deep);color:#fff;font:500 21px Fredoka,Nunito,sans-serif;min-height:62px;border-radius:31px;width:100%}
 .bar,.pair{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .bar{margin-block:-8px}
 .end{margin-top:auto}
 .stick{position:sticky;bottom:0;margin-top:auto;padding-block:12px;background:var(--bg)}
 .pic{display:block;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.pic .m{stroke:var(--pink);stroke-width:6}.pic .b{stroke:var(--ink);stroke-width:8}.pic .h{fill:var(--ink)}
-.heart{width:.9em;height:.9em;fill:var(--pink);vertical-align:-.08em}
+.pic .m{stroke:var(--deep);stroke-width:6}.pic .b{stroke:var(--ink);stroke-width:8}.pic .h{fill:var(--ink)}
+.heart{width:.9em;height:.9em;fill:var(--deep);vertical-align:-.08em}
 .nb{white-space:nowrap}
 .soft .w,.past .w,dd .w{color:var(--ink)}
 .kg{height:1.1em;margin-left:.15em;vertical-align:-.16em}.kg text{font:900 12.5px Nunito,sans-serif;fill:var(--bg)}
-.face{width:24px;height:24px;margin-left:6px;vertical-align:-7px;color:var(--pink);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.face{width:24px;height:24px;margin-left:6px;vertical-align:-7px;color:var(--deep);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 /* plan */
 .ex{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--ink);padding:14px 0;border-radius:0;border-bottom:1px solid var(--line)}
 .ex>div{flex:1}.ex .pic{width:84px;flex:none}
@@ -32,7 +32,7 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 /* current: circled; started but not finished: broken circle, greyed out; finished: darker pink */
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(74px,1fr);overflow-x:auto;flex:none}
 .tabs button{justify-self:center;width:70px;height:70px;padding:0;border:2.5px solid transparent;border-radius:50%}
-.tabs .pic{height:38px;margin:auto;opacity:.4}
+.tabs .pic{height:38px;margin:auto;opacity:.4}.tabs .m{stroke:var(--pink)}
 .tabs .begun{border:2.5px dashed #6d5f65}
 .tabs .on{border:2.5px solid var(--pink)}
 .tabs .on .pic,.tabs .done .pic{opacity:1}
@@ -41,17 +41,17 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .mid h1+p{margin-top:4px;min-height:1.4em}
 .chips{display:flex;gap:6px;overflow-x:auto;flex:none}
 .chips button{flex:1 0 86px;padding:6px 0;color:var(--soft);border-bottom:3px solid transparent;border-radius:0}
-.chips .done{color:var(--pink)}
+.chips .done{color:var(--deep)}
 .chips .heart{display:block;margin:0 auto 2px;visibility:hidden}.chips .done .heart{visibility:visible}
 .chips .on{color:var(--ink);border-color:var(--pink)}
-.chips .plus{flex:0 0 36px;color:var(--pink);font-size:24px;line-height:1;align-self:end}
+.chips .plus{flex:0 0 36px;color:var(--deep);font-size:24px;line-height:1;align-self:end}
 .step{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;gap:8px}
 .step button{height:64px;border-radius:50%;background:var(--field);font-size:30px;line-height:1;padding:0}
 .step label{display:flex;align-items:baseline;justify-content:center;gap:8px}
 .step input{width:2.7em;font-size:46px;line-height:1;text-align:right;background:none;border:0;padding:0}
-.step span{color:var(--pink);width:1.3em;font:500 44px/1 Fredoka,Nunito,sans-serif}.step .kg{height:30px;margin:0;vertical-align:-1px}
+.step span{color:var(--deep);width:1.3em;font:500 44px/1 Fredoka,Nunito,sans-serif}.step .kg{height:30px;margin:0;vertical-align:-1px}
 .rate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.rate button{color:var(--soft);min-height:60px;padding:0}.rate [aria-pressed=true]{color:var(--pink)}
+.rate button{color:var(--soft);min-height:60px;padding:0}.rate [aria-pressed=true]{color:var(--deep)}
 .rate .face{width:42px;height:42px;color:inherit;margin:0}
 .undo{display:block;margin:0 auto 4px}
 /* edit */
@@ -61,7 +61,7 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .row{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(0,1fr) 40px;gap:8px;align-items:center}
 .row button{padding:0;font-size:22px;color:var(--soft)}
 .check{display:flex;gap:12px;align-items:center;min-height:44px}
-.check input{width:22px;height:22px;accent-color:var(--pink)}
+.check input{width:22px;height:22px;accent-color:var(--deep)}
 .log{border-bottom:1px solid var(--line);padding-bottom:16px}
 .log .bar{margin:0}.log .pic{width:52px;opacity:.9}
 .past{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:baseline;width:100%;min-height:40px;padding:6px 0;text-align:left;border-radius:0;color:var(--soft);font-size:16px}
