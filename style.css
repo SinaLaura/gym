@@ -70,7 +70,7 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .trend{width:.72em;height:.72em;margin-right:.22em;fill:none;stroke:var(--deep);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .sum{font:500 34px/1.2 Fredoka,Nunito,sans-serif;white-space:nowrap}
 .sum small{font-size:17px;color:var(--deep);margin-left:5px}
-.cmp div{display:grid;grid-template-columns:minmax(0,1fr) 80px 110px;gap:4px;align-items:baseline;padding:9px 0}
+.cmp div{display:grid;grid-template-columns:minmax(0,1fr) 84px 96px;gap:6px;align-items:baseline;padding:9px 0}
 .cmp summary+div{margin-top:8px}
 .cmp div small{display:block;color:var(--soft);font-size:14px}
 .cmp b{text-align:right;white-space:nowrap;font-size:16px}.cmp .wide{grid-column:2/4;color:var(--soft)}

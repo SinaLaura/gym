@@ -130,6 +130,7 @@ function addScreen() {
   return `<div class="bar"><button class="quiet" data-a="back">Back</button></div><h1>Add exercise</h1>
     <div class="new"><input class="field" id="newname" placeholder="New exercise" aria-label="New exercise" autocomplete="off"><button data-a="create">Add</button></div>
     <label class="check"><input type="checkbox" id="newnokg">No weight</label>
+    <label class="check"><input type="checkbox" id="newhelps">The weight helps me</label>
     <div>${list.map((x) => `<button class="ex" data-a="pick" data-id="${esc(x.id)}" ${there(x) ? "disabled" : ""}><div><h2>${esc(x.name)}</h2>
       <p class="soft">${there(x) ? `Already in this ${toRun() ? "workout" : "plan"}` : allSets(x)}</p></div>${pic(x.pic)}</button>`).join("")}</div>`;
 }
@@ -145,15 +146,19 @@ function addTo(x, isNew) { // to the running workout or to the plan
 const logItems = (w) => `<dl>${w.items.map((x) => `<dt>${esc(x.name)}</dt><dd>${allSets(x)}${x.felt ? ` ${face(x.felt)}` : ""}${x.note ? `<p class="note">${esc(x.note)}</p>` : ""}</dd>`).join("")}</dl>`;
 
 // --- comparison with last time ---
-// kg = weight moved: reps × weight, added up. On assisted machines the weight helps, so it isn't weight moved:
-// it stays out of the totals, and the average help per rep is compared instead.
-const helps = (x) => x.id === "pullup" || /assist/i.test(x.name);
+// kg = weight moved: reps × weight, added up. On machines where the weight helps, less help is the same as more weight:
+// the help saved per rep (on average) × today's reps. More or fewer reps alone don't change the kg there, because the
+// weight moved per rep would be the body weight minus the help, and the app doesn't know the body weight.
+const helps = (x) => (S.plan.find((p) => p.id === x.id) || x).helps ?? (x.id === "pullup" || /assist/i.test(x.name));
 const reps = (x) => x.sets.reduce((n, s) => n + s.reps, 0);
 const lifted = (x) => x.sets.reduce((n, s) => n + s.reps * s.kg, 0);
-const moved = (x) => (x.noKg || helps(x) ? 0 : lifted(x));
+function gained(x, y) { // kg more than before; x or y is missing if the exercise wasn't done
+  if (!helps(x || y)) return (x ? lifted(x) : 0) - (y ? lifted(y) : 0);
+  return x && y && reps(x) && reps(y) ? lifted(y) / reps(y) * reps(x) - lifted(x) : 0;
+}
 const arrow = (up) => `<svg class="trend" viewBox="0 0 20 20" role="img" aria-label="${up ? "up" : "down"}"><path d="${up ? "M4 16 16 4M7 4h9v9" : "M4 4l12 12M16 7v9H7"}"/></svg>`;
 const diff = (n) => { const v = Math.round(n * 2) / 2; return (v ? arrow(v > 0) : "") + Math.abs(v).toLocaleString("en-GB"); };
-const cells = (d) => `<b>${diff(d.reps)} reps</b><b>${d.kg === null ? "" : `${diff(d.kg)} kg${d.help ? " help" : ""}`}</b>`;
+const cells = (d) => `<b>${diff(d.reps)} reps</b><b>${d.kg === null ? "" : `${diff(d.kg)} kg`}</b>`;
 
 // One perspective: the two totals; a tap opens the exercises they are made of. pairs: [exercise now, before, note].
 function versus(title, pairs) {
@@ -161,9 +166,8 @@ function versus(title, pairs) {
   const rows = pairs.map(([x, y, note]) => {
     const any = x || y, name = `<span>${esc(any.name)}${note ? `<small>${note}</small>` : ""}</span>`;
     if (x && !y && note === undefined) return `<div>${name}<b class="wide">First time</b></div>`;
-    const d = { reps: (x ? reps(x) : 0) - (y ? reps(y) : 0), kg: any.noKg ? null : (x ? moved(x) : 0) - (y ? moved(y) : 0) };
+    const d = { reps: (x ? reps(x) : 0) - (y ? reps(y) : 0), kg: any.noKg || (helps(any) && !(x && y)) ? null : gained(x, y) };
     sum.reps += d.reps; sum.kg += d.kg || 0;
-    if (helps(any)) { d.help = true; d.kg = x && y ? lifted(x) / (reps(x) || 1) - lifted(y) / (reps(y) || 1) : null; }
     return `<div>${name}${cells(d)}</div>`;
   });
   return `<details class="cmp"><summary><span class="soft">${title}</span>
@@ -220,6 +224,7 @@ function editScreen(x) {
       ${x.sets.length > 1 ? `<button data-a="delset" data-i="${n}" aria-label="Remove set ${n + 1}">×</button>` : ""}</div>`).join("")}
     <button data-a="addset">Add set</button>
     <label class="check"><input type="checkbox" id="noKg" data-f="noKg" ${x.noKg ? "checked" : ""}>No weight</label>
+    ${x.noKg ? "" : `<label class="check"><input type="checkbox" id="helps" data-f="helps" ${helps(x) ? "checked" : ""}>The weight helps me</label>`}
     <div class="pair"><button data-a="move" data-d="-1" ${i ? "" : "disabled"}>Move up</button><button data-a="move" data-d="1" ${i < S.plan.length - 1 ? "" : "disabled"}>Move down</button></div>
     <button data-a="delex">Delete exercise</button>
     <div class="stick"><button class="go" data-a="home">Done</button></div>`;
@@ -331,7 +336,7 @@ const ACTIONS = {
     const name = $("newname").value.trim(), same = (x) => x.name.toLowerCase() === name.toLowerCase();
     if (!name) return $("newname").focus();
     const old = known().find(same); // the same name again is the same exercise, so its history stays together
-    if (!old) return addTo({ id: "x" + Date.now(), pic: "other", name, noKg: $("newnokg").checked, sets: [set(10, 20), set(10, 20), set(10, 20)] }, true);
+    if (!old) return addTo({ id: "x" + Date.now(), pic: "other", name, noKg: $("newnokg").checked, ...($("newhelps").checked && { helps: true }), sets: [set(10, 20), set(10, 20), set(10, 20)] }, true);
     if (!target().some((x) => x.id === old.id)) return addTo(old);
     if (toRun()) { select(S.run.items.findIndex((x) => x.id === old.id)); save(); go("#workout", true); } else go("#edit/" + old.id, true);
   },
