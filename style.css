@@ -24,12 +24,13 @@ button:active{opacity:.75}
 .sets{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px}
 .sets b{font-weight:600}
 /* workout */
+#last{margin-top:-8px}#last:empty,.ex .soft:empty{display:none}
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(76px,1fr);gap:8px;overflow-x:auto;flex:none}
 .tabs button{padding:8px 8px 10px;background:none;border-bottom:4px solid var(--panel);border-radius:0}
 .tabs .on{border-color:var(--go)}
 .tabs .pic{height:46px;margin:auto}
 .tabs span{font-size:14px;color:var(--soft)}
-.hero{height:clamp(90px,21vh,190px);margin:auto}
+.hero{height:clamp(64px,15vh,170px);margin:auto}
 .chips{display:flex;gap:8px;overflow-x:auto;flex:none;padding:3px}
 .chips button{flex:1 0 88px;padding:8px 4px;font-weight:600;line-height:1.2}
 .chips small{display:block;font-weight:500;font-size:14px;color:var(--soft)}
@@ -41,6 +42,7 @@ button:active{opacity:.75}
 .step input{width:2.6em;font-size:62px;line-height:1;text-align:right;background:none;border:0;padding:0}
 .step span{color:var(--soft);width:3.6em}
 .pair{display:flex;gap:10px}.pair button{flex:1}
+.felt{min-height:72px;font-size:24px;font-weight:600}.sel{box-shadow:0 0 0 3px var(--go)}
 /* edit */
 .field{display:block;width:100%;min-height:52px;background:var(--panel);border:0;border-radius:12px;padding:8px 14px;font-size:20px}
 .new{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
