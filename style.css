@@ -24,7 +24,7 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .nb{white-space:nowrap}
 .soft .w,.past .w,dd .w{color:var(--ink)}
 .kg{height:1.1em;margin-left:.15em;vertical-align:-.16em}.kg text{font:900 12.5px Nunito,sans-serif;fill:var(--bg)}
-.face{width:24px;height:24px;margin-left:6px;vertical-align:-7px;color:var(--deep);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.face{width:24px;height:24px;margin-left:6px;vertical-align:-7px;color:var(--soft);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 /* plan */
 .ex{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--ink);padding:14px 0;border-radius:0;border-bottom:1px solid var(--line)}
 .ex>div{flex:1}.ex .pic{width:84px;flex:none}
@@ -63,8 +63,8 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .step label{display:flex;align-items:baseline;justify-content:center;gap:8px}
 .step input{width:2.7em;font-size:46px;line-height:1;text-align:right;background:none;border:0;padding:0}
 .step span{color:var(--deep);width:1.3em;font:500 44px/1 Fredoka,Nunito,sans-serif}.step .kg{height:30px;margin:0;vertical-align:-1px}
-.rate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.rate button{color:var(--soft);min-height:60px;padding:0}.rate [aria-pressed=true]{color:var(--deep)}
+.rate{display:grid;grid-template-columns:repeat(3,68px);justify-content:center;gap:4px}
+.rate button{color:#5d5459;min-height:60px;padding:0}.rate [aria-pressed=true]{color:var(--ink)}
 .rate .face{width:42px;height:42px;color:inherit;margin:0}
 .undo{display:block;margin:0 auto 4px}
 /* comparison after a workout */

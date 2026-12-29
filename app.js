@@ -21,9 +21,9 @@ const BUILTIN = [...DEFAULT_PLAN, HYPER]; // can always be added
 
 const FELT = { easy: "Too easy", right: "Just right", hard: "A bit too hard" }; // read out by screen readers, never shown
 const FACES = {
-  easy: '<path d="M4 12q3 3 6 0M22 12q3 3 6 0M12 23h8"/>',
-  right: '<path d="M8 19q8 8.500 16 0"/><g fill="currentColor" stroke="none"><circle cx="7" cy="11" r="2.600"/><circle cx="25" cy="11" r="2.600"/></g>',
-  hard: '<path d="M4 8l6 3.500L4 15M28 8l-6 3.500 6 3.500M7 24l4.500-4L16 24l4.500-4L25 24"/>',
+  easy: '<path d="M20 3.5h7.5l-7.5 8h7.5M12 14h5.5l-5.5 6h5.5M5.5 22.5h4l-4 4.5h4"/>',
+  right: '<path d="M28.5 27H9Q5 27 5.5 23L7.5 9.5Q8 4.5 12 4.5Q15.5 4.5 15.5 7.5Q15.5 10.5 12.5 11L11.5 19Q15 15.5 19.5 16.5Q24 17.5 28.5 21"/><path fill="currentColor" stroke="none" d="M23.5 12.7c-6.3-5.3-4.2-9.5-1.9-9.5 1.100 0 1.900 1 1.900 1.800 0-.8.8-1.800 1.900-1.800 2.300 0 4.400 4.200-1.900 9.500z"/>',
+  hard: '<path d="M6 10l5 3-5 3M22 10l-5 3 5 3M8 23q2-3 4 0t4 0t4 0"/><path fill="currentColor" stroke="none" d="M27.5 4q3.5 5 0 6.5q-3.5-1.5 0-6.5z"/>',
 };
 const face = (k) => `<svg class="face" viewBox="0 0 32 32" role="img" aria-label="${FELT[k]}">${FACES[k]}</svg>`;
 
@@ -64,7 +64,7 @@ const going = () => !!S.run && S.run.items.some(begun); // a workout counts as r
 function planScreen() {
   return `<div class="bar"><h1>Ankaboot</h1><button data-a="history">History</button></div>
     <div>${S.plan.map((x) => `<div class="ex ${x.muted ? "muted" : ""}"><div><h2>${esc(x.name)}</h2>
-      <p class="soft">${allSets(x)}${lastFelt(x) && ` ${lastFelt(x)}`}</p></div>${pic(x.pic)}</div>`).join("")}</div>
+      <p class="soft">${allSets(x)}</p></div>${pic(x.pic)}</div>`).join("")}</div>
     <div><button class="line" data-a="add" data-to="list">Add exercise</button>${S.plan.length ? '<button class="line" data-a="edit">Edit exercises</button>' : ""}</div>
     <div class="stick"><button class="go" data-a="start" ${active().length || S.run ? "" : "disabled"}>${going() ? "Continue ankabootying" : "Ankabooty calling"}</button></div>
     <p class="soft" style="text-align:center">${esc(window.GYM_VERSION || "")}</p>`;
@@ -72,7 +72,7 @@ function planScreen() {
 function editScreen() { // the same list, with the name and the note to write in and two actions
   return `<div class="bar"><h1>Edit exercises</h1></div><div>${S.plan.map((x) => `<div class="ex ${x.muted ? "muted" : ""}"><div>
       <textarea class="write name" data-f="name" data-id="${esc(x.id)}" rows="1" maxlength="60" aria-label="Name">${esc(x.name)}</textarea>
-      <p class="soft">${allSets(x)}${lastFelt(x) && ` ${lastFelt(x)}`}</p>${noteField(x)}
+      <p class="soft">${allSets(x)}</p>${noteField(x)}
       <div class="acts"><button data-a="mute" data-id="${esc(x.id)}" aria-label="${x.muted ? "Unmute" : "Mute"} ${esc(x.name)}">${x.muted ? "Unmute" : "Mute"}</button>
       <button data-a="drop" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">Remove</button></div></div>${pic(x.pic)}</div>`).join("")}</div>
     <div class="stick"><button class="go" data-a="home">Done</button></div>`;
