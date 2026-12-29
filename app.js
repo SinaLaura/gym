@@ -268,6 +268,12 @@ function select(i) {
 function useLast(p, sets) {
   p.sets = [...sets.map((s, i) => ({ ...set(s.reps, s.kg), ...(i >= p.sets.length && { extra: true }) })), ...p.sets.slice(sets.length)];
 }
+function relearn(id) { // after a workout was deleted: the sets are again those of the last one that's left
+  const y = S.log.flatMap((w) => w.items).find((y) => y.id === id) || DEFAULT_PLAN.find((p) => p.id === id);
+  if (!y) return;
+  for (const x of [...S.plan, ...(S.run ? S.run.items : [])]) if (x.id === id && !begun(x)) x.sets = y.sets.map((s) => set(s.reps, s.kg));
+  if (S.run) S.run.set = Math.max(0, openSet(S.run.items[S.run.cur]));
+}
 function finish() {
   const r = S.run;
   const items = r.items.map((x) => ({ ...x, sets: x.sets.filter((s) => s.done).map((s) => set(s.reps, s.kg)) })).filter((x) => x.sets.length);
@@ -420,7 +426,7 @@ const ACTIONS = {
   unfold(d) { unfolded.add(d.id); render(); },
   dellog() {
     const w = openLog();
-    ask(w.start ? `Delete the workout of ${day(w.start)}?` : "Delete this workout from your notes?", "Delete", () => { S.log.splice(S.log.indexOf(w), 1); save(); go("#history", true); });
+    ask(w.start ? `Delete the workout of ${day(w.start)}?` : "Delete this workout from your notes?", "Delete", () => { const ids = w.items.map((x) => x.id).filter((id) => S.log.find((o) => o.items.some((x) => x.id === id)) === w); S.log.splice(S.log.indexOf(w), 1); ids.forEach(relearn); save(); go("#history", true); });
   },
 };
 
@@ -468,6 +474,10 @@ addEventListener("hashchange", () => { importLink(); if (shown !== location.hash
 if (!load("lastdone", false)) { // once: up to v16 the plan kept its own reps
   for (const p of S.plan) { const y = lastLog(p); if (y) useLast(p, y.sets); }
   store("lastdone", true); save();
+}
+if (!load("relearned", false)) { // once: up to v44 the sets of a deleted workout stayed
+  for (const p of S.plan) if (lastLog(p)) relearn(p.id);
+  store("relearned", true); save();
 }
 render();
 importLink();
