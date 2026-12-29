@@ -16,7 +16,13 @@ const DEFAULT_PLAN = [
   { id: "legraise", pic: "legraise", name: "Leg Raise Bosu Ball / Crunch", noKg: true, sets: [set(10, 0), set(10, 0), set(15, 0)] },
 ];
 
-const FELT = { easy: "Too easy", right: "Just right", hard: "Too hard" };
+const FELT = { easy: "Too easy", right: "Just right", hard: "A bit too hard" }; // read out by screen readers, never shown
+const FACES = {
+  easy: '<path d="M4 12q3 3 6 0M22 12q3 3 6 0M12 23h8"/>',
+  right: '<path d="M8 19q8 8.500 16 0"/><g fill="currentColor" stroke="none"><circle cx="7" cy="11" r="2.600"/><circle cx="25" cy="11" r="2.600"/></g>',
+  hard: '<path d="M4 8l6 3.500L4 15M28 8l-6 3.500 6 3.500M7 24l4.500-4L16 24l4.500-4L25 24"/>',
+};
+const face = (k) => `<svg class="face" viewBox="0 0 32 32" role="img" aria-label="${FELT[k]}">${FACES[k]}</svg>`;
 
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem("gym." + k)) || d; } catch { return d; } };
 const store = (k, v) => { try { localStorage.setItem("gym." + k, JSON.stringify(v)); } catch { /* storage blocked or full */ } };
@@ -53,7 +59,7 @@ const go = (h, replace) => { if (replace) location.replace(h); else location.has
 function planScreen() {
   return `<div class="bar"><h1>Gym</h1><button data-a="history">History</button></div>
     <div>${S.plan.map((x) => `<button class="ex" data-a="edit" data-id="${esc(x.id)}"><div><h2>${esc(x.name)}</h2>
-      <p class="soft">${allSets(x)}${lastFelt(x) && `<br>${lastFelt(x)} last time`}</p></div>${pic(x.pic)}</button>`).join("")}</div>
+      <p class="soft">${allSets(x)}${lastFelt(x) && ` ${lastFelt(x)}`}</p></div>${pic(x.pic)}</button>`).join("")}</div>
     <button data-a="add" data-to="plan">Add exercise</button>
     <div class="stick"><button class="go" data-a="start" ${S.plan.length || S.run ? "" : "disabled"}>${S.run ? "Continue workout" : "Start workout"}</button></div>
     <p class="soft" style="text-align:center">${esc(window.GYM_VERSION || "")}</p>`;
@@ -72,9 +78,9 @@ function lastTime(x, i) {
 }
 function lastFelt(x) {
   const y = lastLog(x);
-  return y && y.felt ? `<b>${FELT[y.felt]}</b>` : "";
+  return y && y.felt ? face(y.felt) : "";
 }
-const lastLine = (x, i) => [lastTime(x, i) || (lastFelt(x) && "Last time:"), lastFelt(x)].filter(Boolean).join(" · ");
+const lastLine = (x, i) => [lastTime(x, i) || (lastFelt(x) && "Last time:"), lastFelt(x)].filter(Boolean).join(" ");
 
 // where the big button leads from a finished set: an open set of this exercise, the next open exercise, or the end
 function nextOpen(r) {
@@ -95,7 +101,7 @@ function runScreen() {
     <div class="chips">${x.sets.map((t, i) => `<button data-a="set" data-i="${i}" class="${t.done ? "done" : ""} ${i === r.set ? "on" : ""}" ${i === r.set ? 'aria-current="true"' : ""} aria-label="Set ${i + 1}, ${spoken(x, t)}${t.done ? ", done" : ""}">${HEART}<span>${setText(x, t)}</span></button>`).join("")}</div>
     ${stepper("reps", s.reps, "×", "reps")}
     ${x.noKg ? "" : stepper("kg", s.kg, KG, "weight")}
-    <div class="rate" role="group" aria-label="How it feels">${Object.keys(FELT).map((k) => `<button data-a="felt" data-v="${k}" aria-pressed="${x.felt === k}">${FELT[k]}</button>`).join("")}</div>
+    <div class="rate" role="group" aria-label="How it feels">${Object.keys(FELT).map((k) => `<button data-a="felt" data-v="${k}" aria-label="${FELT[k]}" aria-pressed="${x.felt === k}">${face(k)}</button>`).join("")}</div>
     </div>
     <div class="end stick">${s.done ? '<button class="undo" data-a="undo">Undo this set</button>' : ""}<button class="go" data-a="${s.done ? "next" : "done"}">${s.done ? nextLabel(r) : `Set ${r.set + 1} done`}</button></div>`;
 }
@@ -126,7 +132,7 @@ function addTo(x, isNew) { // to the running workout or to the plan
   } else { list.push(c); save(); go(isNew ? "#edit/" + c.id : "#", true); }
 }
 
-const logItems = (w) => `<dl>${w.items.map((x) => `<dt>${esc(x.name)}</dt><dd>${allSets(x)}${x.felt ? ` · <span class="pinked">${FELT[x.felt]}</span>` : ""}</dd>`).join("")}</dl>`;
+const logItems = (w) => `<dl>${w.items.map((x) => `<dt>${esc(x.name)}</dt><dd>${allSets(x)}${x.felt ? ` ${face(x.felt)}` : ""}</dd>`).join("")}</dl>`;
 
 function doneScreen() {
   const w = S.log[0];
@@ -142,7 +148,7 @@ function historyScreen() {
   const list = known().map((x) => ({ x, rows: S.log.flatMap((w) => w.items.filter((y) => y.id === x.id).map((y) => ({ w, y }))) })).filter((e) => e.rows.length);
   return `<div class="bar"><button data-a="home">Plan</button></div><h1>History</h1>` +
     (list.map(({ x, rows }) => `<section class="log"><div class="bar"><h2>${esc(x.name)}</h2>${pic(x.pic)}</div>
-      ${(unfolded.has(x.id) ? rows : rows.slice(0, RECENT)).map(({ w, y }) => `<button class="past" data-a="openlog" data-k="${esc(logKey(w))}"><span class="soft">${shortDay(w.start)}</span><span>${allSets(y)}</span><span class="pinked">${y.felt ? FELT[y.felt] : ""}</span></button>`).join("")}
+      ${(unfolded.has(x.id) ? rows : rows.slice(0, RECENT)).map(({ w, y }) => `<button class="past" data-a="openlog" data-k="${esc(logKey(w))}"><span class="soft">${shortDay(w.start)}</span><span>${allSets(y)}</span><span>${y.felt ? face(y.felt) : ""}</span></button>`).join("")}
       ${rows.length > RECENT && !unfolded.has(x.id) ? `<button data-a="unfold" data-id="${esc(x.id)}">Show all ${rows.length}</button>` : ""}</section>`).join("") || `<p class="soft">Finished workouts show up here.</p>`);
 }
 const openLog = () => S.log.find((w) => location.hash === "#log/" + logKey(w));
