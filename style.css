@@ -38,6 +38,11 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .tabs .on .pic,.tabs .done .pic{opacity:1}
 .tabs .done :is(.m,.b){stroke:var(--deep)}.tabs .done .h{fill:var(--deep)}
 .mid{margin-top:clamp(4px,5vh,52px);display:flex;flex-direction:column;gap:22px}
+/* note: looks like plain text until tapped */
+#note{display:block;width:100%;margin-top:4px;padding:4px 0;border:0;border-bottom:1px solid transparent;border-radius:0;background:none;color:var(--ink);font:inherit;font-size:16px;line-height:1.4;resize:none;overflow:hidden}
+#note::placeholder{color:var(--soft);opacity:.7}
+#note:focus{outline:0;border-color:var(--line)}
+.note{font-size:16px;color:var(--ink)}
 .mid h1+p{margin-top:4px;min-height:1.4em}
 .chips{display:flex;gap:6px;overflow-x:auto;flex:none}
 .chips button{flex:1 0 86px;padding:6px 0;color:var(--soft);border-bottom:3px solid transparent;border-radius:0}

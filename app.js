@@ -106,7 +106,8 @@ function runScreen() {
   return `<div class="bar"><button class="quiet" data-a="home">Plan</button><button class="quiet" data-a="add" data-to="run">Add exercise</button><button class="quiet" data-a="finish">Finish</button></div>
     <nav class="tabs" aria-label="Exercises">${r.items.map((y, i) => `<button data-a="tab" data-i="${i}" class="${openSet(y) < 0 ? "done" : begun(y) ? "begun" : ""} ${i === r.cur ? "on" : ""}" aria-label="${esc(y.name)}${openSet(y) < 0 ? ", done" : begun(y) ? ", started" : ""}" ${i === r.cur ? 'aria-current="true"' : ""}>${pic(y.pic)}</button>`).join("")}</nav>
     <div class="mid"><div><h1>${esc(x.name)}</h1>
-    <p class="soft" id="last">${lastLine(x, r.set)}</p></div>
+    <p class="soft" id="last">${lastLine(x, r.set)}</p>
+    <textarea id="note" data-f="note" rows="1" maxlength="300" placeholder="Note" aria-label="Note for ${esc(x.name)}">${esc(x.note || "")}</textarea></div>
     <div class="chips">${x.sets.map((t, i) => `<button data-a="set" data-i="${i}" class="${t.done ? "done" : ""} ${i === r.set ? "on" : ""}" ${i === r.set ? 'aria-current="true"' : ""} aria-label="Set ${i + 1}, ${spoken(x, t)}${t.done ? ", done" : ""}">${HEART}<span>${setText(x, t)}</span></button>`).join("")}<button class="plus" data-a="moreset" aria-label="Add a set">+</button></div>
     ${stepper("reps", s.reps, "×", "reps")}
     ${x.noKg ? "" : stepper("kg", s.kg, KG, "weight")}
@@ -140,7 +141,7 @@ function addTo(x, isNew) { // to the running workout or to the plan
   } else { list.push(c); save(); go(isNew ? "#edit/" + c.id : "#", true); }
 }
 
-const logItems = (w) => `<dl>${w.items.map((x) => `<dt>${esc(x.name)}</dt><dd>${allSets(x)}${x.felt ? ` ${face(x.felt)}` : ""}</dd>`).join("")}</dl>`;
+const logItems = (w) => `<dl>${w.items.map((x) => `<dt>${esc(x.name)}</dt><dd>${allSets(x)}${x.felt ? ` ${face(x.felt)}` : ""}${x.note ? `<p class="note">${esc(x.note)}</p>` : ""}</dd>`).join("")}</dl>`;
 
 // --- comparison with last time ---
 // kg = weight moved: reps × weight, added up. On assisted machines the weight helps, so it isn't weight moved:
@@ -221,6 +222,7 @@ let shown = null;
 function render() {
   const h = location.hash, x = editing();
   $("app").innerHTML = x ? editScreen(x) : h === "#workout" && S.run ? runScreen() : h === "#done" && S.log[0] ? doneScreen() : h.startsWith("#add/") ? addScreen() : openLog() ? logScreen(openLog()) : h === "#history" ? historyScreen() : planScreen();
+  fitNote();
   if (shown !== h) { scrollTo(0, 0); shown = h; }
   $("app").querySelectorAll(".on").forEach((e) => { e.parentNode.scrollLeft = e.offsetLeft - e.parentNode.offsetLeft - 60; });
   keepAwake();
@@ -397,7 +399,18 @@ document.addEventListener("click", (e) => {
 document.addEventListener("focusin", (e) => { if (e.target.matches("input[inputmode]")) e.target.select(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input")) e.target.blur(); });
 // Saved while typing, so nothing is lost when the app is closed; the field is tidied up when it's left.
+function fitNote() { // the note is as high as its text
+  const n = $("note");
+  if (n) { n.style.height = "auto"; n.style.height = n.scrollHeight + "px"; }
+}
 function read(el, final) {
+  if (el.dataset.f === "note") { // stays with the exercise: in this workout, in the plan and in the history
+    const x = S.run && S.run.items[S.run.cur];
+    if (!x) return;
+    for (const y of [x, S.plan.find((p) => p.id === x.id)]) if (y) { if (el.value.trim()) y.note = el.value.trim(); else delete y.note; }
+    save(); fitNote();
+    return;
+  }
   const { f, i } = el.dataset, x = editing(), v = el.value;
   if (!f) return;
   if (f === "reps" || f === "kg") {
