@@ -111,7 +111,7 @@ function runScreen() {
     <textarea id="note" data-f="note" rows="1" maxlength="300" placeholder="Note" aria-label="Note for ${esc(x.name)}">${esc(x.note || "")}</textarea></div>
     <div class="chips">${x.sets.map((t, i) => `<button data-a="set" data-i="${i}" class="${t.done ? "done" : ""} ${i === r.set ? "on" : ""}" ${i === r.set ? 'aria-current="true"' : ""} aria-label="Set ${i + 1}, ${spoken(x, t)}${t.done ? ", done" : ""}">${HEART}<span>${setText(x, t)}</span></button>`).join("")}<button class="plus" data-a="moreset" aria-label="Add a set">+</button></div>
     ${stepper("reps", s.reps, "×", "reps")}
-    ${x.noKg ? "" : stepper("kg", s.kg, KG, "weight")}
+    ${x.noKg ? "" : stepper("kg", s.kg, KG + (helps(x) ? "<small>help</small>" : ""), helps(x) ? "help" : "weight")}
     <div class="rate" role="group" aria-label="How it feels">${Object.keys(FELT).map((k) => `<button data-a="felt" data-v="${k}" aria-label="${FELT[k]}" aria-pressed="${x.felt === k}">${face(k)}</button>`).join("")}</div>
     </div>
     <div class="end stick">${s.done ? '<button class="undo" data-a="undo">Undo this set</button>' : s.extra ? '<button class="undo" data-a="lessset">Remove this set</button>' : ""}<button class="go" data-a="${s.done ? "next" : "done"}">${s.done ? nextLabel(r) : `Set ${r.set + 1} done`}</button></div>`;
@@ -217,14 +217,13 @@ function editScreen(x) {
   const i = S.plan.indexOf(x);
   return `<div class="bar"><button class="quiet" data-a="home">Plan</button></div>
     <label>Name<input class="field" id="name" data-f="name" value="${esc(x.name)}" autocomplete="off"></label>
-    <div class="row soft"><span>Set</span><span>Reps</span><span>${x.noKg ? "" : "Weight (kg)"}</span><span></span></div>
+    <div class="row soft"><span>Set</span><span>Reps</span><span>${x.noKg ? "" : helps(x) ? "Help (kg)" : "Weight (kg)"}</span><span></span></div>
     ${x.sets.map((s, n) => `<div class="row"><b>${n + 1}</b>
       <input class="field" data-f="sreps" data-i="${n}" id="r${n}" inputmode="numeric" value="${s.reps}" aria-label="Reps, set ${n + 1}">
       ${x.noKg ? "<span></span>" : `<input class="field" data-f="skg" data-i="${n}" id="k${n}" inputmode="decimal" value="${s.kg}" aria-label="Weight, set ${n + 1}">`}
       ${x.sets.length > 1 ? `<button data-a="delset" data-i="${n}" aria-label="Remove set ${n + 1}">×</button>` : ""}</div>`).join("")}
     <button data-a="addset">Add set</button>
     <label class="check"><input type="checkbox" id="noKg" data-f="noKg" ${x.noKg ? "checked" : ""}>No weight</label>
-    ${x.noKg ? "" : `<label class="check"><input type="checkbox" id="helps" data-f="helps" ${helps(x) ? "checked" : ""}>The weight helps me</label>`}
     <div class="pair"><button data-a="move" data-d="-1" ${i ? "" : "disabled"}>Move up</button><button data-a="move" data-d="1" ${i < S.plan.length - 1 ? "" : "disabled"}>Move down</button></div>
     <button data-a="delex">Delete exercise</button>
     <div class="stick"><button class="go" data-a="home">Done</button></div>`;
