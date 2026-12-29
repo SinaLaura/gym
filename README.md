@@ -1,6 +1,6 @@
 # Gym
 
-A phone app for my gym workout: the plan, one set at a time with a rest timer, and a history of past workouts.
+A phone app for my gym workout: the plan, one set at a time, and a history of past workouts.
 
 Plain HTML, CSS and JavaScript, no build step. Try it locally with `python3 -m http.server`.
 Every push to `main` is published to GitHub Pages.

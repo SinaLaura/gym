@@ -1,5 +1,5 @@
 "use strict";
-// Gym: plan, workout with rest timer, history. Everything is stored on the phone (localStorage), nothing is sent.
+// Gym: plan, workout, history. Everything is stored on the phone (localStorage), nothing is sent.
 
 const PICS = {
   chest: '<path class="m" d="M28 24l6 38h26M46 62v22M18 84h84M92 84V16H78v10M78 28v20"/><circle class="h" cx="46" cy="16" r="9"/><path class="b" d="M44 34l2 22h22l2 22M45 36l14 8 18-7"/>',
@@ -10,10 +10,10 @@ const PICS = {
 };
 const set = (reps, kg) => ({ reps, kg });
 const DEFAULT_PLAN = [
-  { id: "chest", pic: "chest", name: "Chest Press", rest: 60, sets: [set(10, 20), set(10, 20), set(15, 20)] },
-  { id: "abductor", pic: "abductor", name: "Abductor", rest: 60, sets: [set(12, 35), set(10, 35), set(15, 35)] },
-  { id: "pullup", pic: "pullup", name: "Assisted Pull Ups", assist: true, rest: 60, sets: [set(10, 55), set(10, 55), set(15, 55)] },
-  { id: "legraise", pic: "legraise", name: "Leg Raise Bosu Ball / Crunch", noKg: true, rest: 60, sets: [set(10, 0), set(10, 0), set(15, 0)] },
+  { id: "chest", pic: "chest", name: "Chest Press", sets: [set(10, 20), set(10, 20), set(15, 20)] },
+  { id: "abductor", pic: "abductor", name: "Abductor", sets: [set(12, 35), set(10, 35), set(15, 35)] },
+  { id: "pullup", pic: "pullup", name: "Assisted Pull Ups", assist: true, sets: [set(10, 55), set(10, 55), set(15, 55)] },
+  { id: "legraise", pic: "legraise", name: "Leg Raise Bosu Ball / Crunch", noKg: true, sets: [set(10, 0), set(10, 0), set(15, 0)] },
 ];
 
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem("gym." + k)) || d; } catch { return d; } };
@@ -25,21 +25,19 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const copy = (o) => JSON.parse(JSON.stringify(o));
 const pic = (k, cls = "") => `<svg class="pic ${cls}" viewBox="0 0 120 90" aria-hidden="true">${PICS[k] || PICS.other}</svg>`;
-const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const setText = (x, s) => (x.noKg ? `${s.reps} reps` : `${s.reps} × ${s.kg} kg`);
 const day = (t) => new Date(t).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 const mins = (w) => `${Math.max(1, Math.round((w.end - w.start) / 60000))} min`;
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-const go = (h, replace) => { if (location.hash === h) render(); else if (replace) location.replace(h); else location.hash = h; };
+const go = (h, replace) => { if (replace) location.replace(h); else location.hash = h; render(); };
 
 // --- screens ---
 function planScreen() {
   const last = S.log[0];
   return `<h1>Gym</h1><p class="soft">${last ? `Last workout: ${day(last.start)}` : "Tap an exercise to change it."}</p>` +
     S.plan.map((x) => `<button class="ex" data-a="edit" data-id="${esc(x.id)}"><div><h2>${esc(x.name)}</h2>
-      <div class="sets">${x.sets.map((s) => `<b>${setText(x, s)}</b>`).join("")}</div>
-      <div class="soft">${mmss(x.rest)} rest</div></div>${pic(x.pic)}</button>`).join("") +
-    `<div class="pair"><button data-a="add">Add exercise</button><button data-a="history">History</button></div>
+      <div class="sets">${x.sets.map((s) => `<b>${setText(x, s)}</b>`).join("")}</div></div>${pic(x.pic)}</button>`).join("") +
+    `<div class="pair"><button data-a="add" data-to="plan">Add exercise</button><button data-a="history">History</button></div>
     <p class="soft">${esc(window.GYM_VERSION || "")}</p>
     <div class="stick"><button class="go" data-a="start" ${S.plan.length || S.run ? "" : "disabled"}>${S.run ? "Continue workout" : "Start workout"}</button></div>`;
 }
@@ -60,7 +58,7 @@ function lastTime(x, i) {
 
 function runScreen() {
   const r = S.run, x = r.items[r.cur], s = x.sets[r.set];
-  return `<div class="bar"><button class="quiet" data-a="home">Plan</button><button class="quiet" data-a="finish">Finish</button></div>
+  return `<div class="bar"><button class="quiet" data-a="home">Plan</button><button class="quiet" data-a="add" data-to="run">Add exercise</button><button class="quiet" data-a="finish">Finish</button></div>
     <nav class="tabs" aria-label="Exercises">${r.items.map((y, i) => `<button data-a="tab" data-i="${i}" class="${i === r.cur ? "on" : ""}" aria-label="${esc(y.name)}" ${i === r.cur ? 'aria-current="true"' : ""}>
       ${pic(y.pic)}<span>${y.sets.filter((s) => s.done).length} of ${y.sets.length}</span></button>`).join("")}</nav>
     ${pic(x.pic, "hero")}
@@ -70,16 +68,34 @@ function runScreen() {
     ${stepper("reps", s.reps, "reps", "reps")}
     ${x.noKg ? "" : stepper("kg", s.kg, "kg", "weight")}
     <p class="soft">${[lastTime(x, r.set), x.assist ? "Less help is harder." : ""].filter(Boolean).join(" · ")}</p>
-    <div class="end stick"><button class="go" data-a="${s.done ? "undo" : "done"}">${s.done ? "Undo this set" : `Set ${r.set + 1} done`}</button></div>
-    ${r.restEnd ? restScreen(x, s) : ""}`;
+    <div class="end stick"><button class="go" data-a="${s.done ? "undo" : "done"}">${s.done ? "Undo this set" : `Set ${r.set + 1} done`}</button></div>`;
 }
 
-function restScreen(x, s) {
-  return `<section class="rest" aria-label="Rest"><div class="fill" id="fill"></div><div class="layer">
-    <div class="time num clock" id="clock"></div>
-    <div class="card"><p class="soft">Next</p><h2>${esc(x.name)}</h2><p>Set ${S.run.set + 1}: ${setText(x, s)}</p></div>
-    <div class="pair"><button data-a="rest" data-d="-15">−15 s</button><button data-a="rest" data-d="15">+15 s</button></div>
-    <button class="go" data-a="skip">Skip rest</button></div></section>`;
+// Every exercise the app knows: the plan, everything ever logged (newest first) and the original four.
+function known() {
+  const all = [...S.plan, ...S.log.flatMap((w) => w.items), ...DEFAULT_PLAN];
+  return all.filter((x, i) => all.findIndex((y) => y.id === x.id) === i);
+}
+const toRun = () => location.hash === "#add/run" && !!S.run;
+const target = () => (toRun() ? S.run.items : S.plan);
+function addScreen() {
+  const there = (x) => target().some((y) => y.id === x.id);
+  const list = known().sort((a, b) => there(a) - there(b));
+  return `<div class="bar"><button class="quiet" data-a="back">Back</button></div><h1>Add exercise</h1>
+    <label for="newname">New exercise</label>
+    <div class="new"><input class="field" id="newname" placeholder="Name" autocomplete="off"><button data-a="create">Add</button></div>
+    <label class="check"><input type="checkbox" id="newnokg">No weight</label>
+    <h2>Your exercises</h2>
+    ${list.map((x) => `<button class="ex" data-a="pick" data-id="${esc(x.id)}" ${there(x) ? "disabled" : ""}><div><h2>${esc(x.name)}</h2>
+      <div class="sets">${there(x) ? `<span class="soft">Already in this ${toRun() ? "workout" : "plan"}</span>` : x.sets.map((s) => `<b>${setText(x, s)}</b>`).join("")}</div></div>${pic(x.pic)}</button>`).join("")}`;
+}
+function addTo(x, isNew) { // to the running workout or to the plan
+  const list = target(), c = copy(x);
+  c.sets = c.sets.map((s) => set(s.reps, s.kg));
+  if (toRun()) {
+    c.sets.forEach((s) => { s.was = s.kg; });
+    list.push(c); select(list.length - 1); save(); go("#workout", true);
+  } else { list.push(c); save(); go(isNew ? "#edit/" + c.id : "#", true); }
 }
 
 const logItems = (w) => `<dl>${w.items.map((x) => `<dt>${esc(x.name)}</dt><dd>${x.sets.map((s) => setText(x, s)).join(", ")}</dd>`).join("")}</dl>`;
@@ -106,7 +122,6 @@ function editScreen(x) {
       ${x.noKg ? "<span></span>" : `<input class="field" data-f="skg" data-i="${n}" id="k${n}" inputmode="decimal" value="${s.kg}" aria-label="Weight, set ${n + 1}">`}
       ${x.sets.length > 1 ? `<button data-a="delset" data-i="${n}" aria-label="Remove set ${n + 1}">×</button>` : ""}</div>`).join("")}
     <button data-a="addset">Add set</button>
-    <label>Rest (seconds)<input class="field" id="restsec" data-f="restsec" inputmode="numeric" value="${x.rest}"></label>
     <label class="check"><input type="checkbox" id="noKg" data-f="noKg" ${x.noKg ? "checked" : ""}>No weight</label>
     ${x.noKg ? "" : `<label class="check"><input type="checkbox" id="assist" data-f="assist" ${x.assist ? "checked" : ""}>The weight helps you (assisted)</label>`}
     <div class="pair"><button data-a="move" data-d="-1" ${i ? "" : "disabled"}>Move up</button><button data-a="move" data-d="1" ${i < S.plan.length - 1 ? "" : "disabled"}>Move down</button></div>
@@ -118,48 +133,11 @@ const editing = () => S.plan.find((x) => location.hash === "#edit/" + x.id);
 let shown = null;
 function render() {
   const h = location.hash, x = editing();
-  $("app").innerHTML = x ? editScreen(x) : h === "#workout" && S.run ? runScreen() : h === "#done" && S.log[0] ? doneScreen() : h === "#history" ? historyScreen() : planScreen();
+  $("app").innerHTML = x ? editScreen(x) : h === "#workout" && S.run ? runScreen() : h === "#done" && S.log[0] ? doneScreen() : h.startsWith("#add/") ? addScreen() : h === "#history" ? historyScreen() : planScreen();
   if (shown !== h) { scrollTo(0, 0); shown = h; }
   $("app").querySelectorAll(".on").forEach((e) => { e.parentNode.scrollLeft = e.offsetLeft - e.parentNode.offsetLeft - 60; });
-  tick();
   keepAwake();
 }
-
-// --- rest timer: runs on the clock, so it stays right when the phone was locked or the app reloaded ---
-let audio = null, beeps = [];
-function planBeep() {
-  beeps.forEach((o) => { try { o.stop(); } catch { /* already over */ } });
-  beeps = [];
-  if (!audio || !S.run || !S.run.restEnd) return;
-  const at = audio.currentTime + Math.max(0, (S.run.restEnd - Date.now()) / 1000);
-  beeps = [0, 0.25, 0.5].map((d, i) => {
-    const o = audio.createOscillator(), g = audio.createGain(), t = at + d;
-    o.frequency.value = i === 2 ? 1175 : 880;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.4, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-    o.connect(g).connect(audio.destination);
-    o.start(t); o.stop(t + 0.24);
-    return o;
-  });
-}
-function wakeAudio() { // browsers only allow sound after a tap
-  try { audio = audio || new AudioContext(); if (audio.state !== "running") audio.resume(); } catch { audio = null; }
-}
-function endRest() { S.run.restEnd = 0; save(); render(); }
-function tick() {
-  const r = S.run;
-  if (!r || !r.restEnd) return;
-  const left = r.restEnd - Date.now();
-  if (left <= 0) {
-    if (navigator.vibrate) navigator.vibrate([250, 120, 250, 120, 400]);
-    return endRest();
-  }
-  if (!$("clock")) return;
-  $("clock").textContent = mmss(Math.ceil(left / 1000));
-  $("fill").style.transform = `scaleY(${Math.min(1, left / r.restLen)})`;
-}
-setInterval(tick, 200);
 
 let lock = null, asking = false;
 async function keepAwake() { // the screen stays on during a workout
@@ -170,7 +148,7 @@ async function keepAwake() { // the screen stays on during a workout
   try { lock = await navigator.wakeLock.request("screen"); } catch { lock = null; }
   asking = false;
 }
-document.addEventListener("visibilitychange", () => { keepAwake(); tick(); });
+document.addEventListener("visibilitychange", keepAwake);
 
 // --- workout ---
 const openSet = (x) => x.sets.findIndex((s) => !s.done);
@@ -187,7 +165,6 @@ function finish() {
     if (p) x.sets.forEach((s, i) => { if (s.done && s.kg !== s.was && p.sets[i]) p.sets[i].kg = s.kg; });
   }
   S.run = null;
-  planBeep();
   if (items.length) S.log.unshift({ start: r.start, end: Date.now(), items });
   save();
   go(items.length ? "#done" : "#", true);
@@ -214,15 +191,22 @@ const ACTIONS = {
   home: () => go("#"),
   history: () => go("#history"),
   edit: (d) => go("#edit/" + d.id),
-  add() {
-    const x = { id: "x" + Date.now(), pic: "other", name: "New exercise", rest: 60, sets: [set(10, 20), set(10, 20), set(10, 20)] };
-    S.plan.push(x); save(); go("#edit/" + x.id);
+  add: (d) => go("#add/" + d.to),
+  back: () => go(toRun() ? "#workout" : "#", true),
+  pick: (d) => addTo(known().find((x) => x.id === d.id)),
+  create() {
+    const name = $("newname").value.trim(), same = (x) => x.name.toLowerCase() === name.toLowerCase();
+    if (!name) return $("newname").focus();
+    const old = known().find(same); // the same name again is the same exercise, so its history stays together
+    if (!old) return addTo({ id: "x" + Date.now(), pic: "other", name, noKg: $("newnokg").checked, sets: [set(10, 20), set(10, 20), set(10, 20)] }, true);
+    if (!target().some((x) => x.id === old.id)) return addTo(old);
+    if (toRun()) { select(S.run.items.findIndex((x) => x.id === old.id)); save(); go("#workout", true); } else go("#edit/" + old.id, true);
   },
   start() {
     if (!S.run) {
       const items = copy(S.plan);
       items.forEach((x) => x.sets.forEach((s) => { s.was = s.kg; }));
-      S.run = { start: Date.now(), cur: 0, set: 0, restEnd: 0, restLen: 0, items };
+      S.run = { start: Date.now(), cur: 0, set: 0, items };
       save();
     }
     go("#workout");
@@ -241,19 +225,9 @@ const ACTIONS = {
       if (next === undefined) return finish();
       select(next);
     } else select(r.cur);
-    r.restLen = x.rest * 1000;
-    r.restEnd = x.rest ? Date.now() + r.restLen : 0;
-    save(); planBeep(); render();
+    save(); render();
   },
   undo() { const r = S.run; r.items[r.cur].sets[r.set].done = false; save(); render(); },
-  rest(d) {
-    const r = S.run;
-    r.restEnd += d.d * 1000;
-    if (r.restEnd <= Date.now()) return ACTIONS.skip();
-    r.restLen = Math.max(r.restLen, r.restEnd - Date.now());
-    save(); planBeep(); tick();
-  },
-  skip() { S.run.restEnd = 0; planBeep(); endRest(); },
   finish() {
     const all = S.run.items.flatMap((x) => x.sets), open = all.filter((s) => !s.done).length;
     if (open === all.length) ask("No set is done yet. Stop this workout?", "Stop", finish);
@@ -272,7 +246,6 @@ const ACTIONS = {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-a]");
   if (!b) return;
-  wakeAudio();
   ACTIONS[b.dataset.a](b.dataset);
 });
 document.addEventListener("focusin", (e) => { if (e.target.matches("input[inputmode]")) e.target.select(); });
@@ -290,14 +263,13 @@ function read(el, final) {
   else if (f === "name") { x.name = v.trim() || x.name; if (final) el.value = x.name; }
   else if (f === "sreps") { x.sets[i].reps = number(v, x.sets[i].reps, true); if (final) el.value = x.sets[i].reps; }
   else if (f === "skg") { x.sets[i].kg = number(v, x.sets[i].kg); if (final) el.value = x.sets[i].kg; }
-  else if (f === "restsec") { x.rest = number(v, x.rest, true); if (final) el.value = x.rest; }
   else if (final) { x[f] = el.checked; save(); return render(); }
   save();
 }
 document.addEventListener("input", (e) => read(e.target, false));
 document.addEventListener("change", (e) => read(e.target, true));
 
-addEventListener("hashchange", render);
+addEventListener("hashchange", () => { if (shown !== location.hash) render(); }); // the back button
 render();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

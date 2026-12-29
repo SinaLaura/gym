@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--bg:#2b1325;--panel:#421f39;--line:#74496a;--soft:#d9b9cf;--ink:#fff4ee;--go:#ffb491;--rest:#a9d39a;--dark:#2b1325}
+:root{color-scheme:dark;--bg:#2b1325;--panel:#421f39;--line:#74496a;--soft:#d9b9cf;--ink:#fff4ee;--go:#ffb491;--done:#a9d39a;--dark:#2b1325}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:500 17px/1.4 Barlow,system-ui,sans-serif;overscroll-behavior-y:contain;-webkit-tap-highlight-color:transparent}
@@ -34,23 +34,17 @@ button:active{opacity:.75}
 .chips button{flex:1 0 88px;padding:8px 4px;font-weight:600;line-height:1.2}
 .chips small{display:block;font-weight:500;font-size:14px;color:var(--soft)}
 .chips .on{box-shadow:0 0 0 3px var(--go)}
-.chips .done{background:var(--rest);color:var(--dark)}.chips .done small{color:var(--dark)}
+.chips .done{background:var(--done);color:var(--dark)}.chips .done small{color:var(--dark)}
 .step{display:grid;grid-template-columns:68px minmax(0,1fr) 68px;align-items:center;gap:8px}
 .step button{height:68px;font-size:34px;line-height:1;padding:0}
 .step label{display:flex;align-items:baseline;justify-content:center;gap:8px}
 .step input{width:2.6em;font-size:62px;line-height:1;text-align:right;background:none;border:0;padding:0}
 .step span{color:var(--soft);width:3.6em}
-/* rest: the whole screen fills with green and drains as the time runs out */
-.rest{position:fixed;inset:0;z-index:2;background:var(--bg);overflow:hidden}
-.fill{position:absolute;inset:0;background:var(--rest);transform-origin:bottom}
-.layer{position:absolute;inset:0;max-width:520px;margin:auto;display:flex;flex-direction:column;gap:16px;padding:max(24px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));text-align:center}
-.clock{font-size:clamp(120px,42vw,210px);margin-block:auto;font-variant-numeric:tabular-nums}
-.card{background:var(--bg);border-radius:16px;padding:16px}
-.time{align-self:center;background:var(--bg);border-radius:40px;padding:0 .22em;margin-block:auto}
 .pair{display:flex;gap:10px}.pair button{flex:1}
-.rest .pair button{background:var(--panel);font-size:20px}
 /* edit */
 .field{display:block;width:100%;min-height:52px;background:var(--panel);border:0;border-radius:12px;padding:8px 14px;font-size:20px}
+.new{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+button:disabled{opacity:.5}
 .row{display:grid;grid-template-columns:48px minmax(0,1fr) minmax(0,1fr) 48px;gap:8px;align-items:center}
 .row button{padding:0;font-size:24px}
 .check{display:flex;gap:12px;align-items:center;min-height:48px}

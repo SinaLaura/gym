@@ -1,7 +1,7 @@
 {
   "name": "Gym",
   "short_name": "Gym",
-  "description": "Sets, weights and rest timer for the gym.",
+  "description": "Sets and weights for the gym.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
