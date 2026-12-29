@@ -483,7 +483,8 @@ if (!load("relearned", false)) { // once: up to v44 the sets of a deleted workou
   store("relearned", true); save();
 }
 if (!load("hyper", false)) { // once: a new exercise joins the list
-  if (!S.plan.some((p) => p.id === HYPER.id)) addTo(HYPER);
+  for (const list of [S.plan, S.run && S.run.items]) if (list && !list.some((x) => x.id === HYPER.id)) list.push(copy(HYPER));
+  mutedLast(); save(); // without leaving the page: an import link may be open
   store("hyper", true);
 }
 render();
