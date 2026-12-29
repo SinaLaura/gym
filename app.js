@@ -69,17 +69,20 @@ function lastFelt(x) {
   const y = lastLog(x);
   return y && y.felt ? `<b>${FELT[y.felt]}</b>` : "";
 }
-function rateScreen(x) {
-  return `<div class="mid" style="text-align:center"><div><p class="soft">${esc(x.name)}</p><h1>How did it feel?</h1></div>
-    ${Object.keys(FELT).map((k) => `<button class="felt ${x.felt === k ? "sel" : ""}" data-a="felt" data-v="${k}" aria-pressed="${x.felt === k}">${FELT[k]}</button>`).join("")}
-    <button class="quiet" data-a="felt" data-v="">Skip</button></div>`;
-}
-
 const lastLine = (x, i) => [lastTime(x, i) || (lastFelt(x) && "Last time"), lastFelt(x)].filter(Boolean).join(" · ");
+
+// where the big button leads from a finished set: an open set of this exercise, the next open exercise, or the end
+function nextOpen(r) {
+  const n = r.items.length;
+  return r.items.map((_, k) => (r.cur + k) % n).find((k) => openSet(r.items[k]) >= 0);
+}
+function nextLabel(r) {
+  const n = nextOpen(r);
+  return n === undefined ? "Finish workout" : n === r.cur ? `Go to set ${openSet(r.items[n]) + 1}` : "Next exercise";
+}
 
 function runScreen() {
   const r = S.run, x = r.items[r.cur], s = x.sets[r.set];
-  if (r.rate) return rateScreen(x);
   return `<div class="bar"><button class="quiet" data-a="home">Plan</button><button class="quiet" data-a="add" data-to="run">Add exercise</button><button class="quiet" data-a="finish">Finish</button></div>
     <nav class="tabs" aria-label="Exercises">${r.items.map((y, i) => `<button data-a="tab" data-i="${i}" class="${i === r.cur ? "on" : ""}" aria-label="${esc(y.name)}" ${i === r.cur ? 'aria-current="true"' : ""}>${pic(y.pic)}</button>`).join("")}</nav>
     <div class="mid"><div><h1>${esc(x.name)}</h1>
@@ -87,9 +90,9 @@ function runScreen() {
     <div class="chips">${x.sets.map((t, i) => `<button data-a="set" data-i="${i}" class="${t.done ? "done" : ""} ${i === r.set ? "on" : ""}" ${i === r.set ? 'aria-current="true"' : ""} aria-label="Set ${i + 1}, ${spoken(x, t)}${t.done ? ", done" : ""}">${HEART}<span>${setText(x, t)}</span></button>`).join("")}</div>
     ${stepper("reps", s.reps, "×", "reps")}
     ${x.noKg ? "" : stepper("kg", s.kg, KG, "weight")}
-    ${openSet(x) < 0 ? `<button data-a="rate">${x.felt ? `Felt ${FELT[x.felt].toLowerCase()}` : "Rate this exercise"}</button>` : ""}
+    <div class="rate" role="group" aria-label="How it feels">${Object.keys(FELT).map((k) => `<button data-a="felt" data-v="${k}" aria-pressed="${x.felt === k}">${FELT[k]}</button>`).join("")}</div>
     </div>
-    <div class="end stick"><button class="go" data-a="${s.done ? "undo" : "done"}">${s.done ? "Undo this set" : `Set ${r.set + 1} done`}</button></div>`;
+    <div class="end stick">${s.done ? '<button class="undo" data-a="undo">Undo this set</button>' : ""}<button class="go" data-a="${s.done ? "next" : "done"}">${s.done ? nextLabel(r) : `Set ${r.set + 1} done`}</button></div>`;
 }
 
 // Every exercise the app knows: the plan, everything ever logged (newest first) and the original four.
@@ -239,17 +242,18 @@ const ACTIONS = {
   done() {
     const r = S.run, x = r.items[r.cur];
     x.sets[r.set].done = true;
-    if (openSet(x) < 0) r.rate = true; else select(r.cur);
+    if (openSet(x) >= 0) select(r.cur);
     save(); render();
   },
-  rate() { S.run.rate = true; save(); render(); },
-  felt(d) { // then on to the next exercise with open sets
-    const r = S.run, x = r.items[r.cur];
-    if (d.v) x.felt = d.v;
-    r.rate = false;
-    const n = r.items.length, next = r.items.map((_, k) => (r.cur + k) % n).find((k) => openSet(r.items[k]) >= 0);
-    if (next === undefined) return finish();
-    select(next); save(); render();
+  next() {
+    const n = nextOpen(S.run);
+    if (n === undefined) return finish();
+    select(n); save(); render();
+  },
+  felt(d) { // tapping the chosen one again takes the rating back
+    const x = S.run.items[S.run.cur];
+    if (x.felt === d.v) delete x.felt; else x.felt = d.v;
+    save(); render();
   },
   undo() { const r = S.run; r.items[r.cur].sets[r.set].done = false; save(); render(); },
   finish() {

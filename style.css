@@ -31,8 +31,8 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .tabs button{padding:6px;border-radius:0;opacity:.4}
 .tabs .on{opacity:1}
 .tabs .pic{height:48px;margin:auto}
-.mid{margin-block:auto;display:flex;flex-direction:column;gap:22px}
-.mid h1+p{margin-top:4px}
+.mid{margin-top:clamp(4px,5vh,52px);display:flex;flex-direction:column;gap:22px}
+.mid h1+p{margin-top:4px;min-height:1.4em}
 .chips{display:flex;gap:8px;overflow-x:auto;flex:none}
 .chips button{flex:1 0 92px;padding:6px 4px;color:var(--soft);border-bottom:3px solid transparent;border-radius:0}
 .chips .done{color:var(--pink)}
@@ -43,7 +43,9 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .step label{display:flex;align-items:baseline;justify-content:center;gap:8px}
 .step input{width:2.7em;font-size:46px;line-height:1;text-align:right;background:none;border:0;padding:0}
 .step span{color:var(--pink);width:1.3em;font:500 44px/1 Fredoka,Nunito,sans-serif}.step .kg{height:42px;margin:0;vertical-align:-4px}
-.felt{min-height:66px;font:500 24px Fredoka,Nunito,sans-serif;color:var(--ink)}.sel{color:var(--pink)}
+.rate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rate button{color:var(--soft);font-size:16px}.rate [aria-pressed=true]{background:var(--field);color:var(--pink)}
+.undo{display:block;margin:0 auto 4px}
 /* edit */
 .field{display:block;width:100%;min-height:50px;background:var(--field);border:0;border-radius:14px;padding:8px 14px;font-size:18px}
 .field::placeholder{color:var(--soft)}
