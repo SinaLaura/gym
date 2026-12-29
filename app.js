@@ -37,7 +37,7 @@ const allSets = (x) => {
   if (x.noKg) return x.sets.map((s) => setText(x, s)).join(" ");
   return x.sets.every((s) => s.kg === x.sets[0].kg) ? `${x.sets.map((s) => s.reps).join(" · ")} · ${kg(x.sets[0].kg)}` : x.sets.map((s) => setText(x, s)).join(", ");
 };
-const day = (t) => new Date(t).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+const day = (t) => !t ? "From your notes" : new Date(t).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 const HEART = '<svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 3 1.5-1.8 3-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>';
 const mins = (w) => `${Math.max(1, Math.round((w.end - w.start) / 60000))} min`;
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -130,8 +130,8 @@ function doneScreen() {
 
 function historyScreen() {
   return `<div class="bar"><button class="quiet" data-a="home">Plan</button></div><h1>History</h1>` +
-    (S.log.map((w, i) => `<section class="log"><div class="bar"><h2>${day(w.start)}</h2><button class="quiet" data-a="dellog" data-i="${i}" aria-label="Delete workout of ${day(w.start)}">Delete</button></div>
-      <p class="soft">${mins(w)}</p>${logItems(w)}</section>`).join("") || `<p class="soft">Finished workouts show up here.</p>`);
+    (S.log.map((w, i) => `<section class="log"><div class="bar"><h2>${day(w.start)}</h2><button class="quiet" data-a="dellog" data-i="${i}" aria-label="Delete workout: ${day(w.start)}">Delete</button></div>
+      ${w.end ? `<p class="soft">${mins(w)}</p>` : ""}${logItems(w)}</section>`).join("") || `<p class="soft">Finished workouts show up here.</p>`);
 }
 
 function editScreen(x) {
@@ -208,6 +208,34 @@ function ask(text, yes, fn) {
   $("ask").showModal();
 }
 
+// Older workouts come in through a link, so they never have to be in the public code (the part after # isn't sent anywhere).
+// #import=<id>;<exercise>:<reps>x<kg>,<reps>x<kg>;<exercise>:<reps>,<reps>_<next workout>, newest first
+function importLink() {
+  const m = location.hash.match(/^#import=([\w.,:;-]+)$/);
+  if (!m) return;
+  history.replaceState(null, "", location.pathname);
+  const all = known(), workouts = m[1].split("_").map((w) => {
+    const [id, ...items] = w.split(";");
+    return { id, start: null, end: null, items: items.map((t) => {
+      const [ex, sets] = t.split(":"), x = all.find((y) => y.id === ex);
+      if (!x || !/^[\d.]+(x[\d.]+)?(,[\d.]+(x[\d.]+)?)*$/.test(sets || "")) return null;
+      return { id: x.id, name: x.name, pic: x.pic, noKg: x.noKg, sets: sets.split(",").map((v) => { const [r, k] = v.split("x"); return set(+r || 0, +k || 0); }) };
+    }).filter(Boolean) };
+  }).filter((w) => w.id && w.items.length);
+  if (!workouts.length) return;
+  ask(`Add ${plural(workouts.length, "workout")} from your notes?`, "Add", () => {
+    // the plan takes over the newest weights, unless the exercise was already done in the app
+    for (const p of S.plan) {
+      if (S.log.some((w) => w.start && w.items.some((x) => x.id === p.id))) continue;
+      const x = workouts.flatMap((w) => w.items).find((x) => x.id === p.id);
+      if (x && !p.noKg) p.sets.forEach((s, i) => { s.kg = x.sets[Math.min(i, x.sets.length - 1)].kg; });
+    }
+    const ids = workouts.map((w) => w.id); // opening the link twice doesn't add anything twice
+    S.log = [...S.log.filter((w) => !ids.includes(w.id)), ...workouts];
+    save(); go("#history");
+  });
+}
+
 const ACTIONS = {
   home: () => go("#"),
   history: () => go("#history"),
@@ -260,7 +288,7 @@ const ACTIONS = {
     if (open === all.length) ask("No set is done yet. Stop this workout?", "Stop", finish);
     else ask(`Finish now? ${plural(open, "set")} still open.`, "Finish", finish);
   },
-  dellog(d) { const w = S.log[d.i]; ask(`Delete the workout of ${day(w.start)}?`, "Delete", () => { S.log.splice(S.log.indexOf(w), 1); save(); render(); }); },
+  dellog(d) { const w = S.log[d.i]; ask(w.start ? `Delete the workout of ${day(w.start)}?` : "Delete this workout from your notes?", "Delete", () => { S.log.splice(S.log.indexOf(w), 1); save(); render(); }); },
   addset() { const x = editing(); x.sets.push(copy(x.sets[x.sets.length - 1])); save(); render(); },
   delset(d) { editing().sets.splice(+d.i, 1); save(); render(); },
   move(d) {
@@ -297,7 +325,8 @@ function read(el, final) {
 document.addEventListener("input", (e) => read(e.target, false));
 document.addEventListener("change", (e) => read(e.target, true));
 
-addEventListener("hashchange", () => { if (shown !== location.hash) render(); }); // the back button
+addEventListener("hashchange", () => { importLink(); if (shown !== location.hash) render(); }); // the back button
 render();
+importLink();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
