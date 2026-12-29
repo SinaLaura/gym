@@ -43,7 +43,8 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 /* note: looks like plain text until tapped */
 .write{display:block;width:100%;margin-top:4px;padding:4px 0;border:0;border-bottom:1px solid transparent;border-radius:0;background:none;color:var(--ink);font:inherit;font-size:16px;line-height:1.4;resize:none;overflow:hidden}
 .name{margin:0;padding:0 0 2px;font:500 21px/1.15 Fredoka,Nunito,sans-serif}
-.muted .pic,.muted .write,.muted p{opacity:.4}
+.muted .pic,.muted .write,.muted p,.muted h2{opacity:.4}
+.line{display:block;margin:0 auto}
 .acts{display:flex;gap:22px;margin-left:-4px}.acts button{min-height:44px}
 .write::placeholder{color:var(--soft);opacity:.7}
 .write:focus{outline:0;border-color:var(--line)}

@@ -57,16 +57,17 @@ const go = (h, replace) => { if (replace) location.replace(h); else location.has
 
 // --- screens ---
 const active = () => S.plan.filter((x) => !x.muted); // muted ones stand at the end of the list
+const going = () => !!S.run && S.run.items.some(begun); // a workout counts as running once a set is done
 function planScreen() {
   return `<div class="bar"><h1>Gym</h1><button data-a="history">History</button></div>
-    <div>${S.plan.map((x) => `<button class="ex" data-a="open" data-id="${esc(x.id)}" ${x.muted ? 'disabled aria-description="muted"' : ""}><div><h2>${esc(x.name)}</h2>
-      <p class="soft">${allSets(x)}${lastFelt(x) && ` ${lastFelt(x)}`}</p></div>${pic(x.pic)}</button>`).join("")}</div>
-    <div class="bar"><button data-a="add" data-to="list">Add exercise</button>${S.plan.length ? '<button data-a="edit">Edit</button>' : ""}</div>
-    <div class="stick"><button class="go" data-a="start" ${active().length || S.run ? "" : "disabled"}>${S.run ? "Continue workout" : "Start workout"}</button></div>
+    <div>${S.plan.map((x) => `<div class="ex ${x.muted ? "muted" : ""}"><div><h2>${esc(x.name)}</h2>
+      <p class="soft">${allSets(x)}${lastFelt(x) && ` ${lastFelt(x)}`}</p></div>${pic(x.pic)}</div>`).join("")}</div>
+    <div><button class="line" data-a="add" data-to="list">Add exercise</button>${S.plan.length ? '<button class="line" data-a="edit">Edit exercises</button>' : ""}</div>
+    <div class="stick"><button class="go" data-a="start" ${active().length || S.run ? "" : "disabled"}>${going() ? "Continue workout" : "Start workout"}</button></div>
     <p class="soft" style="text-align:center">${esc(window.GYM_VERSION || "")}</p>`;
 }
 function editScreen() { // the same list, with the name and the note to write in and two actions
-  return `<div class="bar"><h1>Edit</h1></div><div>${S.plan.map((x) => `<div class="ex ${x.muted ? "muted" : ""}"><div>
+  return `<div class="bar"><h1>Edit exercises</h1></div><div>${S.plan.map((x) => `<div class="ex ${x.muted ? "muted" : ""}"><div>
       <textarea class="write name" data-f="name" data-id="${esc(x.id)}" rows="1" maxlength="60" aria-label="Name">${esc(x.name)}</textarea>
       <p class="soft">${allSets(x)}${lastFelt(x) && ` ${lastFelt(x)}`}</p>${noteField(x)}
       <div class="acts"><button data-a="mute" data-id="${esc(x.id)}" aria-label="${x.muted ? "Unmute" : "Mute"} ${esc(x.name)}">${x.muted ? "Unmute" : "Mute"}</button>
@@ -347,12 +348,7 @@ const ACTIONS = {
   },
   start() {
     if (!S.run) S.run = { start: Date.now(), cur: 0, set: 0, items: copy(active()) };
-    save(); go("#workout");
-  },
-  open(d) { // a tap on an exercise goes straight to it
-    if (!S.run) S.run = { start: Date.now(), cur: 0, set: 0, items: copy(active()) };
-    if (!S.run.items.some((x) => x.id === d.id)) S.run.items.push(copy(S.plan.find((x) => x.id === d.id)));
-    select(S.run.items.findIndex((x) => x.id === d.id));
+    if (!going()) S.run.start = Date.now();
     save(); go("#workout");
   },
   edit: () => go("#edit"),
