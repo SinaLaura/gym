@@ -154,7 +154,7 @@ const total = (items) => ({ reps: items.reduce((n, x) => n + reps(x), 0), kg: it
 const diff = (n) => { const v = Math.round(n * 2) / 2; return (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toLocaleString("en-GB"); };
 const cells = (d) => `<b>${diff(d.reps)} reps</b><b>${d.kg === null ? "" : `${diff(d.kg)} kg${d.help ? " help" : ""}`}</b>`;
 
-function comparison(w) {
+function comparison(w, past) { // past: opened from the history
   const older = S.log.slice(S.log.indexOf(w) + 1), last = older[0];
   if (!last) return "";
   const now = total(w.items), then = total(last.items), sum = { reps: 0, kg: 0 };
@@ -166,9 +166,9 @@ function comparison(w) {
     if (helps(x)) { d.help = true; d.kg = lifted(x) / (reps(x) || 1) - lifted(y) / (reps(y) || 1); }
     return `<div><span>${esc(x.name)}<small>${shortDay(before.start)}</small></span>${cells(d)}</div>`;
   });
-  return `<section><p class="soft">Compared to your last visit, ${shortDay(last.start)}</p>
+  return `<section><p class="soft">Compared to ${past ? "the visit before" : "your last visit"}, ${shortDay(last.start)}</p>
       <p class="sum"><span>${diff(now.reps - then.reps)}<small>reps</small></span><span>${diff(now.kg - then.kg)}<small>kg</small></span></p></section>
-    <section class="cmp"><p class="soft">Compared to the last time you did each exercise</p>${rows.join("")}<div class="tot"><span>Total</span>${cells(sum)}</div></section>`;
+    <section class="cmp"><p class="soft">${past ? "Each exercise compared to the time before" : "Compared to the last time you did each exercise"}</p>${rows.join("")}<div class="tot"><span>Total</span>${cells(sum)}</div></section>`;
 }
 
 function doneScreen() {
@@ -191,7 +191,7 @@ function historyScreen() {
 const openLog = () => S.log.find((w) => location.hash === "#log/" + logKey(w));
 function logScreen(w) {
   return `<div class="bar"><button data-a="history">History</button><button data-a="dellog">Delete</button></div>
-    <h1>${day(w.start)}</h1>${w.end ? `<p class="soft">${mins(w)}</p>` : ""}${logItems(w)}`;
+    <h1>${day(w.start)}</h1>${w.end ? `<p class="soft">${mins(w)}</p>` : ""}${logItems(w)}${comparison(w, true)}`;
 }
 
 function editScreen(x) {
