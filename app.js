@@ -319,7 +319,7 @@ function importLink() {
   const m = location.hash.match(/^#import=([\w.,:;@-]+)$/);
   if (!m) return;
   history.replaceState(null, "", location.pathname);
-  const all = known(), workouts = m[1].split("_").map((w) => {
+  const all = known(), parts = m[1].split("_").map((w) => {
     const [head, ...items] = w.split(";"), [id, date] = head.split("@"), [y, m, d] = (date || "").split("-");
     return { id, start: new Date(y, m - 1, d, 12).getTime() || null, end: null, items: items.map((t) => {
       const [ex, sets] = t.split(":"), x = all.find((y) => y.id === ex);
@@ -327,6 +327,7 @@ function importLink() {
       return { id: x.id, name: x.name, pic: x.pic, noKg: x.noKg, sets: sets.split(",").map((v) => { const [r, k] = v.split("x"); return set(+r || 0, +k || 0); }) };
     }).filter(Boolean) };
   }).filter((w) => w.id && w.items.length);
+  const next = parts.find((w) => w.id === "next"), workouts = parts.filter((w) => w !== next); // "next": the sets to start with, not a workout
   if (!workouts.length) return;
   ask(`Add ${plural(workouts.length, "workout")} from your notes?`, "Add", () => {
     // the plan takes over the newest sets, unless the exercise was already done in the app
@@ -335,7 +336,8 @@ function importLink() {
     for (const p of S.plan) {
       if (again || S.log.some((w) => w.end && w.items.some((x) => x.id === p.id))) continue;
       const x = workouts.flatMap((w) => w.items).find((x) => x.id === p.id);
-      if (x) useLast(p, x.sets);
+      const n = next && next.items.find((x) => x.id === p.id);
+      if (n) p.sets = n.sets; else if (x) useLast(p, x.sets);
     }
     S.log = [...S.log.filter((w) => !ids.includes(w.id)), ...workouts].sort((a, b) => (b.start || 0) - (a.start || 0));
     save(); go("#history");
