@@ -92,19 +92,19 @@ function nextLabel(r) {
   return n === undefined ? "Finish workout" : n === r.cur ? `Go to set ${openSet(r.items[n]) + 1}` : "Next exercise";
 }
 
-// The row at the top changes only when an exercise gets finished: it moves left, behind the ones finished before.
-// Tapping, leaving or undoing never moves anything.
+// The row at the top: finished exercises, then started ones that were left, then the rest. Each group keeps its order, so
+// the newest one lands on the right of its group. Only finishing an exercise or switching to another one moves anything.
+const begun = (x) => x.sets.some((s) => s.done);
 function arrange(r) {
-  const x = r.items[r.cur], done = (y) => openSet(y) < 0;
-  if (!done(x)) return;
-  r.items = [...r.items.filter(done), ...r.items.filter((y) => !done(y))];
+  const x = r.items[r.cur], group = (y) => (openSet(y) < 0 ? 0 : begun(y) ? 1 : 2);
+  r.items = [0, 1, 2].flatMap((g) => r.items.filter((y) => group(y) === g));
   r.cur = r.items.indexOf(x);
 }
 
 function runScreen() {
   const r = S.run, x = r.items[r.cur], s = x.sets[r.set];
   return `<div class="bar"><button class="quiet" data-a="home">Plan</button><button class="quiet" data-a="add" data-to="run">Add exercise</button><button class="quiet" data-a="finish">Finish</button></div>
-    <nav class="tabs" aria-label="Exercises">${r.items.map((y, i) => `<button data-a="tab" data-i="${i}" class="${openSet(y) < 0 ? "done" : y.sets.some((s) => s.done) ? "begun" : ""} ${i === r.cur ? "on" : ""}" aria-label="${esc(y.name)}${openSet(y) < 0 ? ", done" : y.sets.some((s) => s.done) ? ", started" : ""}" ${i === r.cur ? 'aria-current="true"' : ""}>${pic(y.pic)}</button>`).join("")}</nav>
+    <nav class="tabs" aria-label="Exercises">${r.items.map((y, i) => `<button data-a="tab" data-i="${i}" class="${openSet(y) < 0 ? "done" : begun(y) ? "begun" : ""} ${i === r.cur ? "on" : ""}" aria-label="${esc(y.name)}${openSet(y) < 0 ? ", done" : begun(y) ? ", started" : ""}" ${i === r.cur ? 'aria-current="true"' : ""}>${pic(y.pic)}</button>`).join("")}</nav>
     <div class="mid"><div><h1>${esc(x.name)}</h1>
     <p class="soft" id="last">${lastLine(x, r.set)}</p></div>
     <div class="chips">${x.sets.map((t, i) => `<button data-a="set" data-i="${i}" class="${t.done ? "done" : ""} ${i === r.set ? "on" : ""}" ${i === r.set ? 'aria-current="true"' : ""} aria-label="Set ${i + 1}, ${spoken(x, t)}${t.done ? ", done" : ""}">${HEART}<span>${setText(x, t)}</span></button>`).join("")}<button class="plus" data-a="moreset" aria-label="Add a set">+</button></div>
@@ -233,8 +233,10 @@ document.addEventListener("visibilitychange", keepAwake);
 // --- workout ---
 const openSet = (x) => x.sets.findIndex((s) => !s.done);
 function select(i) {
+  const left = i !== S.run.cur;
   S.run.cur = i;
   S.run.set = Math.max(0, openSet(S.run.items[i]));
+  if (left) arrange(S.run);
 }
 // The plan always shows what was done last. Sets that weren't done keep their planned values.
 function useLast(p, sets) {
@@ -346,7 +348,7 @@ const ACTIONS = {
     const r = S.run, x = r.items[r.cur];
     x.sets.splice(r.set, 1);
     r.set = openSet(x) < 0 ? x.sets.length - 1 : openSet(x);
-    arrange(r);
+    if (openSet(x) < 0) arrange(r);
     save(); render();
   },
   next() {
