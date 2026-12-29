@@ -40,7 +40,7 @@ const setText = (x, s) => (x.noKg ? `${s.reps}×` : `<span class="nb">${s.reps} 
 const spoken = (x, s) => `${s.reps} reps${x.noKg ? "" : `, ${s.kg} kg`}`;
 // Sets in a row with the same weight share it: "10 · 10 · 15 · 20 kg" or "10 · 35 kg, 10 · 8 · 40 kg"
 const allSets = (x) => {
-  if (x.noKg) return x.sets.map((s) => setText(x, s)).join(" ");
+  if (x.noKg) return x.sets.length > 1 ? x.sets.map((s) => s.reps).join(" · ") : `${x.sets[0].reps}×`; // one number alone needs the ×
   const groups = [];
   for (const s of x.sets) {
     const g = groups[groups.length - 1];
