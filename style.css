@@ -30,8 +30,10 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .ex>div{flex:1}.ex .pic{width:84px;flex:none}
 /* workout */
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(68px,1fr);gap:4px;overflow-x:auto;flex:none}
-.tabs button{padding:6px;border-radius:0;opacity:.4}
-.tabs .on{opacity:1}
+.tabs button{padding:6px;border-radius:0;border-bottom:3px solid transparent}
+.tabs .pic{opacity:.4}
+.tabs .on{border-color:var(--pink)}.tabs .on .pic,.tabs .done .pic{opacity:1}
+.tabs .done .b{stroke:var(--pink)}.tabs .done .h{fill:var(--pink)}
 .tabs .pic{height:48px;margin:auto}
 .mid{margin-top:clamp(4px,5vh,52px);display:flex;flex-direction:column;gap:22px}
 .mid h1+p{margin-top:4px;min-height:1.4em}

@@ -95,7 +95,7 @@ function nextLabel(r) {
 function runScreen() {
   const r = S.run, x = r.items[r.cur], s = x.sets[r.set];
   return `<div class="bar"><button class="quiet" data-a="home">Plan</button><button class="quiet" data-a="add" data-to="run">Add exercise</button><button class="quiet" data-a="finish">Finish</button></div>
-    <nav class="tabs" aria-label="Exercises">${r.items.map((y, i) => `<button data-a="tab" data-i="${i}" class="${i === r.cur ? "on" : ""}" aria-label="${esc(y.name)}" ${i === r.cur ? 'aria-current="true"' : ""}>${pic(y.pic)}</button>`).join("")}</nav>
+    <nav class="tabs" aria-label="Exercises">${r.items.map((y, i) => `<button data-a="tab" data-i="${i}" class="${openSet(y) < 0 ? "done" : ""} ${i === r.cur ? "on" : ""}" aria-label="${esc(y.name)}${openSet(y) < 0 ? ", done" : ""}" ${i === r.cur ? 'aria-current="true"' : ""}>${pic(y.pic)}</button>`).join("")}</nav>
     <div class="mid"><div><h1>${esc(x.name)}</h1>
     <p class="soft" id="last">${lastLine(x, r.set)}</p></div>
     <div class="chips">${x.sets.map((t, i) => `<button data-a="set" data-i="${i}" class="${t.done ? "done" : ""} ${i === r.set ? "on" : ""}" ${i === r.set ? 'aria-current="true"' : ""} aria-label="Set ${i + 1}, ${spoken(x, t)}${t.done ? ", done" : ""}">${HEART}<span>${setText(x, t)}</span></button>`).join("")}<button class="plus" data-a="moreset" aria-label="Add a set">+</button></div>
