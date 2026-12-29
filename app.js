@@ -66,7 +66,7 @@ function planScreen() {
     <p class="soft" style="text-align:center">${esc(window.GYM_VERSION || "")}</p>`;
 }
 function editScreen() {
-  return `<h1>Edit</h1><div>${S.plan.map((x) => `<div class="edit ${x.muted ? "muted" : ""}"><input class="field" data-f="name" data-id="${esc(x.id)}" value="${esc(x.name)}" aria-label="Name" autocomplete="off">
+  return `<h1>Edit</h1><div>${S.plan.map((x) => `<div class="edit ${x.muted ? "muted" : ""}"><input class="field" data-f="name" data-id="${esc(x.id)}" value="${esc(x.name)}" aria-label="Name" autocomplete="off">${noteField(x)}
       <div><button data-a="mute" data-id="${esc(x.id)}" aria-label="${x.muted ? "Unmute" : "Mute"} ${esc(x.name)}">${x.muted ? "Unmute" : "Mute"}</button>
       <button data-a="drop" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">Remove</button>
       <label class="check"><input type="checkbox" data-f="noKg" data-id="${esc(x.id)}" ${x.noKg ? "checked" : ""}>No weight</label></div></div>`).join("")}</div>
@@ -109,6 +109,7 @@ function arrange(r) {
   r.cur = r.items.indexOf(x);
 }
 
+const noteField = (x) => `<textarea class="write" data-f="note" data-id="${esc(x.id)}" rows="1" maxlength="300" placeholder="Note" aria-label="Note for ${esc(x.name)}">${esc(x.note || "")}</textarea>`;
 function runScreen() {
   const r = S.run, x = r.items[r.cur], s = x.sets[r.set];
   return `<div class="bar"><button class="quiet" data-a="home">Back</button><button class="quiet" data-a="add" data-to="run">Add exercise</button><button class="quiet" data-a="finish">Finish</button></div>
@@ -116,7 +117,7 @@ function runScreen() {
     <div class="mid"><div><h1>${esc(x.name)}</h1>
     <div class="lastrow"><p class="soft" id="last">${lastLine(x, r.set)}</p>${lastLog(x) ? `<button data-a="peek" aria-expanded="${peeked === x.id}">History</button>` : ""}</div>
     ${peeked === x.id ? `<div class="peek">${pastRows(x.id, "usesets")}</div>` : ""}
-    <textarea id="note" data-f="note" rows="1" maxlength="300" placeholder="Note" aria-label="Note for ${esc(x.name)}">${esc(x.note || "")}</textarea></div>
+    ${noteField(x)}</div>
     <div class="chips">${x.sets.map((t, i) => `<button data-a="set" data-i="${i}" class="${t.done ? "done" : ""} ${i === r.set ? "on" : ""}" ${i === r.set ? 'aria-current="true"' : ""} aria-label="Set ${i + 1}, ${spoken(x, t)}${t.done ? ", done" : ""}">${HEART}<span>${setText(x, t)}</span></button>`).join("")}<button class="plus" data-a="moreset" aria-label="Add a set">+</button></div>
     ${stepper("reps", s.reps, "×", "reps")}
     ${x.noKg ? "" : stepper("kg", s.kg, KG + (helps(x) ? "<small>help</small>" : ""), helps(x) ? "help" : "weight")}
@@ -236,7 +237,7 @@ let shown = null;
 function render() {
   const h = location.hash;
   $("app").innerHTML = h === "#workout" && S.run ? runScreen() : h === "#done" && S.log[0] ? doneScreen() : h.startsWith("#add/") ? addScreen() : openLog() ? logScreen(openLog()) : h === "#edit" ? editScreen() : h === "#history" ? historyScreen() : planScreen();
-  fitNote();
+  fitNotes();
   if (shown !== h) { scrollTo(0, 0); shown = h; }
   $("app").querySelectorAll(".on").forEach((e) => { e.parentNode.scrollLeft = e.offsetLeft - e.parentNode.offsetLeft - 60; });
   keepAwake();
@@ -434,16 +435,13 @@ document.addEventListener("click", (e) => {
 document.addEventListener("focusin", (e) => { if (e.target.matches("input[inputmode]")) e.target.select(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input")) e.target.blur(); });
 // Saved while typing, so nothing is lost when the app is closed; the field is tidied up when it's left.
-function fitNote() { // the note is as high as its text
-  const n = $("note");
-  if (n) { n.style.height = "auto"; n.style.height = n.scrollHeight + "px"; }
+function fitNotes() { // a note is as high as its text
+  document.querySelectorAll(".write").forEach((n) => { n.style.height = "auto"; n.style.height = n.scrollHeight + "px"; });
 }
 function read(el, final) {
-  if (el.dataset.f === "note") { // stays with the exercise: in this workout, in the plan and in the history
-    const x = S.run && S.run.items[S.run.cur];
-    if (!x) return;
-    for (const y of [x, S.plan.find((p) => p.id === x.id)]) if (y) { if (el.value.trim()) y.note = el.value.trim(); else delete y.note; }
-    save(); fitNote();
+  if (el.dataset.f === "note") { // stays with the exercise: in the list, in the running workout and in the history
+    for (const y of [...S.plan, ...(S.run ? S.run.items : [])].filter((y) => y.id === el.dataset.id)) { if (el.value.trim()) y.note = el.value.trim(); else delete y.note; }
+    save(); fitNotes();
     return;
   }
   const { f, id } = el.dataset, v = el.value;
