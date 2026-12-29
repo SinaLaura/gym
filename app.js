@@ -151,7 +151,8 @@ const helps = (x) => x.id === "pullup" || /assist/i.test(x.name);
 const reps = (x) => x.sets.reduce((n, s) => n + s.reps, 0);
 const lifted = (x) => x.sets.reduce((n, s) => n + s.reps * s.kg, 0);
 const moved = (x) => (x.noKg || helps(x) ? 0 : lifted(x));
-const diff = (n) => { const v = Math.round(n * 2) / 2; return (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toLocaleString("en-GB"); };
+const arrow = (up) => `<svg class="trend" viewBox="0 0 20 20" role="img" aria-label="${up ? "up" : "down"}"><path d="${up ? "M4 16 16 4M7 4h9v9" : "M4 4l12 12M16 7v9H7"}"/></svg>`;
+const diff = (n) => { const v = Math.round(n * 2) / 2; return (v ? arrow(v > 0) : "") + Math.abs(v).toLocaleString("en-GB"); };
 const cells = (d) => `<b>${diff(d.reps)} reps</b><b>${d.kg === null ? "" : `${diff(d.kg)} kg${d.help ? " help" : ""}`}</b>`;
 
 // One perspective: the two totals; a tap opens the exercises they are made of. pairs: [exercise now, before, note].

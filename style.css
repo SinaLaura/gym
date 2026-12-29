@@ -64,14 +64,13 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .undo{display:block;margin:0 auto 4px}
 /* comparison after a workout */
 .cmp{border-top:1px solid var(--line);padding:14px 0}
-.cmp summary{display:grid;grid-template-columns:9fr 11fr 12px;align-items:baseline;gap:2px 8px;list-style:none;cursor:pointer}
+.cmp summary{display:grid;grid-template-columns:9fr 11fr;align-items:baseline;gap:2px 8px;list-style:none;cursor:pointer}
 .cmp summary::-webkit-details-marker{display:none}
 .cmp summary .soft{grid-column:1/-1}
-.cmp summary::after{content:"";width:9px;height:9px;border:solid var(--deep);border-width:0 2.5px 2.5px 0;transform:translateY(-8px) rotate(45deg)}
-.cmp[open] summary::after{transform:translateY(-3px) rotate(225deg)}
+.trend{width:.72em;height:.72em;margin-right:.22em;fill:none;stroke:var(--deep);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .sum{font:500 34px/1.2 Fredoka,Nunito,sans-serif;white-space:nowrap}
 .sum small{font-size:17px;color:var(--deep);margin-left:5px}
-.cmp div{display:grid;grid-template-columns:minmax(0,1fr) 84px 96px;gap:6px;align-items:baseline;padding:9px 0}
+.cmp div{display:grid;grid-template-columns:minmax(0,1fr) 80px 110px;gap:4px;align-items:baseline;padding:9px 0}
 .cmp summary+div{margin-top:8px}
 .cmp div small{display:block;color:var(--soft);font-size:14px}
 .cmp b{text-align:right;white-space:nowrap;font-size:16px}.cmp .wide{grid-column:2/4;color:var(--soft)}
