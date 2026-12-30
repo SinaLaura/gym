@@ -186,6 +186,12 @@ const diff = (n) => { const v = Math.round(n * 2) / 2; return (v ? arrow(v > 0) 
 const cells = (d) => `<b>${diff(d.reps)} reps</b><b>${d.kg === null ? "" : `${diff(d.kg)} kg`}</b>`;
 
 // One perspective: the two totals; a tap opens the exercises they are made of. pairs: [exercise now, before, note].
+function progress(id) { // arrow next to the name in the history: kg total of the last time against the time before; nothing when it is the same
+  const [x, y] = daysOf(id).map((d) => d.y);
+  if (!y || x.noKg) return "";
+  const kg = Math.round(gained(x, y) * 2) / 2, n = kg || (helps(x) ? reps(x) - reps(y) : 0);
+  return n ? arrow(n > 0) : "";
+}
 function versus(title, pairs) {
   const sum = { reps: 0, kg: 0 };
   const rows = pairs.map(([x, y, note]) => {
@@ -230,7 +236,7 @@ let pasting = false; // the field for an import link is open
 function historyScreen() {
   const list = known().filter((x) => daysOf(x.id).length);
   return `<div class="bar"><button data-a="home">Back</button></div><h1>History</h1>` +
-    (list.map((x) => `<section class="log"><div class="bar"><h2>${esc(x.name)}</h2>${pic(x.pic)}</div>
+    (list.map((x) => `<section class="log"><div class="bar"><h2>${esc(x.name)}${progress(x.id)}</h2>${pic(x.pic)}</div>
       ${pastRows(x.id, "openlog")}</section>`).join("") || `<p class="soft">Finished workouts show up here.</p>`) +
     (pasting ? `<div class="new"><input class="field" id="paste" placeholder="Paste the link" aria-label="Import link" autocomplete="off"><button data-a="importpaste">Import</button></div><p class="soft" id="pastemsg"></p>`
       : '<button class="line" data-a="importform">Import workouts</button>');

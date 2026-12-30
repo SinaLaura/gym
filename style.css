@@ -87,6 +87,7 @@ button:active{opacity:.7}button:disabled{opacity:.4}
 .check input{width:22px;height:22px;accent-color:var(--deep)}
 .log{border-bottom:1px solid var(--line);padding-bottom:16px}
 .log .bar{margin:0}.log .pic{width:52px;opacity:.9}
+.log h2 .trend{margin:0 0 0 .45em}
 .past{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:baseline;width:100%;min-height:40px;padding:6px 0;text-align:left;border-radius:0;color:var(--soft);font-size:16px}
 dl{margin:8px 0 0}dt{margin-top:8px}dd{margin:0;color:var(--soft)}
 dialog{border:0;border-radius:24px;background:var(--field);color:var(--ink);padding:24px;width:min(340px,88vw)}
