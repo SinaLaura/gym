@@ -19,7 +19,7 @@ const DEFAULT_PLAN = [
   { id: "legraise", pic: "legraise", name: "Leg Raise Bosu Ball / Crunch", noKg: true, sets: [set(10, 0), set(10, 0), set(15, 0)] },
 ];
 const HYPER = { id: "hyper", pic: "hyper", name: "Hyperextension with Weight", sets: [set(10, 5), set(10, 5), set(10, 5)] };
-const SPLIT = { id: "rdl", pic: "rdl", name: "Bulgarian Split Squat on Leg Press", sets: Array.from({ length: 6 }, () => set(10, 20)) }; // 3 per leg; the id is from its first name
+const SPLIT = { id: "rdl", pic: "rdl", name: "Bulgarian Split Squat on Leg Press", note: "Foot high, bend the knee deeply, push through the heel", sets: Array.from({ length: 6 }, () => set(10, 20)) }; // 3 per leg; the id is from its first name
 const LEGPRESS = { id: "legpress", pic: "legpress", name: "Leg Press", sets: [set(10, 40), set(10, 40), set(15, 40)] };
 const BUILTIN = [...DEFAULT_PLAN, HYPER, SPLIT, LEGPRESS]; // can always be added
 
@@ -519,6 +519,10 @@ if (!load("split", false)) { // once: up to v61 it had the wrong name and a note
     if (x.note === "Foot high, toes straight, move from the hip") delete x.note;
   }
   store("split", true); save();
+}
+if (!load("splitnote", false)) { // once: up to v62 it came without a note; an own note stays
+  for (const x of [...S.plan, ...(S.run ? S.run.items : [])]) if (x.id === SPLIT.id && !x.note) x.note = SPLIT.note;
+  store("splitnote", true); save();
 }
 render();
 importLink();
