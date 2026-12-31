@@ -8,6 +8,7 @@ const PICS = {
   legraise: '<path class="m" d="M22 25l13 36v23M22 84h28M24 29C47 26 57 52 36 61M37 62l55-23"/><circle class="h" cx="52" cy="13" r="9"/><path class="b" d="M50 31l6 28 26-3 1 21M51 33l12 11 17-10"/>',
   hyper: '<path class="m" d="M6 60l18 20M20 84h78M40 53l13-17M47 45l6 39"/><circle class="h" cx="108" cy="38" r="9"/><circle class="m" style="stroke-width:9" cx="76" cy="45" r="8"/><path class="b" d="M18 66L48 18L92 29L93 47H83"/>',
   rdl: '<path class="m" d="M10 30l14 36h52M46 66v18M16 84h90M103 84V60M95 10l8 50"/><circle class="h" cx="28" cy="15" r="9"/><path class="b" style="opacity:.5" d="M39 55l23-31 4 33h9"/><path class="b" d="M30 33l9 22 34-18 21-3"/>',
+  legpress: '<path class="m" d="M10 30l14 36h30M40 66v18M16 84h90M99 84V62M91 14l8 48"/><circle class="h" cx="28" cy="15" r="9"/><path class="b" d="M30 33l9 22 21-31 26 26-3-15"/>',
   other: '<path class="m" d="M40 45h40"/><path class="b" d="M36 26v38M84 26v38M22 35v20M98 35v20"/>',
 };
 const set = (reps, kg) => ({ reps, kg });
@@ -19,7 +20,8 @@ const DEFAULT_PLAN = [
 ];
 const HYPER = { id: "hyper", pic: "hyper", name: "Hyperextension with Weight", sets: [set(10, 5), set(10, 5), set(10, 5)] };
 const RDL = { id: "rdl", pic: "rdl", name: "Single Leg RDL on Leg Press", note: "Foot high, toes straight, move from the hip", sets: Array.from({ length: 6 }, () => set(10, 20)) }; // 3 per leg
-const BUILTIN = [...DEFAULT_PLAN, HYPER, RDL]; // can always be added
+const LEGPRESS = { id: "legpress", pic: "legpress", name: "Leg Press", sets: [set(10, 40), set(10, 40), set(15, 40)] };
+const BUILTIN = [...DEFAULT_PLAN, HYPER, RDL, LEGPRESS]; // can always be added
 
 const FELT = { easy: "Too easy", right: "Just right", hard: "A bit too hard" }; // read out by screen readers, never shown
 const FACES = {
@@ -506,7 +508,7 @@ if (!load("relearned", false)) { // once: up to v44 the sets of a deleted workou
   for (const p of S.plan) if (lastLog(p)) relearn(p.id);
   store("relearned", true); save();
 }
-for (const x of [HYPER, RDL]) if (!load(x.id, false)) { // once each: a new exercise joins the list
+for (const x of [HYPER, RDL, LEGPRESS]) if (!load(x.id, false)) { // once each: a new exercise joins the list
   for (const list of [S.plan, S.run && S.run.items]) if (list && !list.some((y) => y.id === x.id)) list.push(copy(x));
   mutedLast(); save(); // without leaving the page: an import link may be open
   store(x.id, true);
