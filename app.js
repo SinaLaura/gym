@@ -18,7 +18,7 @@ const DEFAULT_PLAN = [
   { id: "legraise", pic: "legraise", name: "Leg Raise Bosu Ball / Crunch", noKg: true, sets: [set(10, 0), set(10, 0), set(15, 0)] },
 ];
 const HYPER = { id: "hyper", pic: "hyper", name: "Hyperextension with Weight", sets: [set(10, 5), set(10, 5), set(10, 5)] };
-const RDL = { id: "rdl", pic: "rdl", name: "Single Leg RDL on Leg Press", sets: Array.from({ length: 6 }, () => set(10, 20)) }; // 3 per leg
+const RDL = { id: "rdl", pic: "rdl", name: "Single Leg RDL on Leg Press", note: "Foot high, toes straight, move from the hip", sets: Array.from({ length: 6 }, () => set(10, 20)) }; // 3 per leg
 const BUILTIN = [...DEFAULT_PLAN, HYPER, RDL]; // can always be added
 
 const FELT = { easy: "Too easy", right: "Just right", hard: "A bit too hard" }; // read out by screen readers, never shown
@@ -510,6 +510,10 @@ for (const x of [HYPER, RDL]) if (!load(x.id, false)) { // once each: a new exer
   for (const list of [S.plan, S.run && S.run.items]) if (list && !list.some((y) => y.id === x.id)) list.push(copy(x));
   mutedLast(); save(); // without leaving the page: an import link may be open
   store(x.id, true);
+}
+if (!load("rdlnote", false)) { // once: up to v59 it came without a note; an own note stays
+  for (const x of [...S.plan, ...(S.run ? S.run.items : [])]) if (x.id === RDL.id && !x.note) x.note = RDL.note;
+  store("rdlnote", true); save();
 }
 render();
 importLink();
