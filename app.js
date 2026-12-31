@@ -7,6 +7,7 @@ const PICS = {
   pullup: '<path class="m" d="M20 84V8h80v76M10 84h20M90 84h20M42 78h42"/><circle class="h" cx="60" cy="24" r="9"/><path class="b" d="M60 40v20l-6 10h22M60 40L44 30V10M60 40l16-10V10"/>',
   legraise: '<path class="m" d="M22 25l13 36v23M22 84h28M24 29C47 26 57 52 36 61M37 62l55-23"/><circle class="h" cx="52" cy="13" r="9"/><path class="b" d="M50 31l6 28 26-3 1 21M51 33l12 11 17-10"/>',
   hyper: '<path class="m" d="M6 60l18 20M20 84h78M40 53l13-17M47 45l6 39"/><circle class="h" cx="108" cy="38" r="9"/><circle class="m" style="stroke-width:9" cx="76" cy="45" r="8"/><path class="b" d="M18 66L48 18L92 29L93 47H83"/>',
+  rdl: '<path class="m" d="M30 84h62M60 84L104 28M84 26l22 18"/><circle class="h" cx="84" cy="14" r="9"/><path class="b" d="M70 26L44 40l4 20-2 20h9M44 40L12 38M70 26l20 10"/>',
   other: '<path class="m" d="M40 45h40"/><path class="b" d="M36 26v38M84 26v38M22 35v20M98 35v20"/>',
 };
 const set = (reps, kg) => ({ reps, kg });
@@ -17,7 +18,8 @@ const DEFAULT_PLAN = [
   { id: "legraise", pic: "legraise", name: "Leg Raise Bosu Ball / Crunch", noKg: true, sets: [set(10, 0), set(10, 0), set(15, 0)] },
 ];
 const HYPER = { id: "hyper", pic: "hyper", name: "Hyperextension with Weight", sets: [set(10, 5), set(10, 5), set(10, 5)] };
-const BUILTIN = [...DEFAULT_PLAN, HYPER]; // can always be added
+const RDL = { id: "rdl", pic: "rdl", name: "Single Leg RDL on Leg Press", sets: Array.from({ length: 6 }, () => set(10, 20)) }; // 3 per leg
+const BUILTIN = [...DEFAULT_PLAN, HYPER, RDL]; // can always be added
 
 const FELT = { easy: "Too easy", right: "Just right", hard: "A bit too hard" }; // read out by screen readers, never shown
 const FACES = {
@@ -504,10 +506,10 @@ if (!load("relearned", false)) { // once: up to v44 the sets of a deleted workou
   for (const p of S.plan) if (lastLog(p)) relearn(p.id);
   store("relearned", true); save();
 }
-if (!load("hyper", false)) { // once: a new exercise joins the list
-  for (const list of [S.plan, S.run && S.run.items]) if (list && !list.some((x) => x.id === HYPER.id)) list.push(copy(HYPER));
+for (const x of [HYPER, RDL]) if (!load(x.id, false)) { // once each: a new exercise joins the list
+  for (const list of [S.plan, S.run && S.run.items]) if (list && !list.some((y) => y.id === x.id)) list.push(copy(x));
   mutedLast(); save(); // without leaving the page: an import link may be open
-  store("hyper", true);
+  store(x.id, true);
 }
 render();
 importLink();
