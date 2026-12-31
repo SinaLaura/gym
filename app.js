@@ -7,7 +7,7 @@ const PICS = {
   pullup: '<path class="m" d="M20 84V8h80v76M10 84h20M90 84h20M42 78h42"/><circle class="h" cx="60" cy="24" r="9"/><path class="b" d="M60 40v20l-6 10h22M60 40L44 30V10M60 40l16-10V10"/>',
   legraise: '<path class="m" d="M22 25l13 36v23M22 84h28M24 29C47 26 57 52 36 61M37 62l55-23"/><circle class="h" cx="52" cy="13" r="9"/><path class="b" d="M50 31l6 28 26-3 1 21M51 33l12 11 17-10"/>',
   hyper: '<path class="m" d="M6 60l18 20M20 84h78M40 53l13-17M47 45l6 39"/><circle class="h" cx="108" cy="38" r="9"/><circle class="m" style="stroke-width:9" cx="76" cy="45" r="8"/><path class="b" d="M18 66L48 18L92 29L93 47H83"/>',
-  rdl: '<path class="m" d="M14 30l16 32h26M42 62v22M16 84h90M101 84V62M92 12l11 50"/><circle class="h" cx="32" cy="15" r="9"/><path class="b" d="M34 33l12 20 22-25 19-4M46 53l26-3 19 1"/>',
+  rdl: '<path class="m" d="M10 30l14 36h52M46 66v18M16 84h90M103 84V60M95 10l8 50"/><circle class="h" cx="28" cy="15" r="9"/><path class="b" style="opacity:.5" d="M39 55l23-31 4 33h9"/><path class="b" d="M30 33l9 22 34-18 21-3"/>',
   other: '<path class="m" d="M40 45h40"/><path class="b" d="M36 26v38M84 26v38M22 35v20M98 35v20"/>',
 };
 const set = (reps, kg) => ({ reps, kg });
